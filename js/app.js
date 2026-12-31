@@ -354,14 +354,14 @@
     }
 
     document.body.classList.toggle('is-guest', !isHost);
-    $('btn-start-quiz').style.display = isHost ? 'inline-flex' : 'none';
-    $('quiz-guest-wait').style.display = isHost ? 'none' : 'block';
-    $('btn-end-quiz').style.display = isHost && state.quiz.active ? 'inline-flex' : 'none';
+    $('btn-start-quiz').style.display = 'inline-flex';
+    $('quiz-guest-wait').style.display = 'none';
+    $('btn-end-quiz').style.display = state.quiz.active ? 'inline-flex' : 'none';
     $('btn-quiz-next').style.display =
-      isHost && state.quiz.active && state.quiz.revealed ? 'inline-flex' : 'none';
-    $('btn-quiz-restart').style.display = isHost ? 'inline-flex' : 'none';
+      state.quiz.active && state.quiz.revealed ? 'inline-flex' : 'none';
+    $('btn-quiz-restart').style.display = 'inline-flex';
 
-    $('btn-pointer').style.display = isHost ? 'inline-flex' : 'none';
+    $('btn-pointer').style.display = 'inline-flex';
     $('btn-open-books').style.display = 'inline-flex';
     $('btn-header-books').style.display = 'inline-flex';
     $('btn-back-library').style.display = 'inline-flex';
@@ -526,7 +526,7 @@
       rebuildPdfPages(state.pageNum, getScrollRatio());
     }
 
-    if (!fromNetwork && bridge.isEffectiveHost()) {
+    if (!fromNetwork) {
       bridge.broadcastTcp({ type: 'TAB_CHANGE', tab });
     }
   }
@@ -568,12 +568,10 @@
 
     setReaderMode(true);
     state.bookId = bookId;
-    if (bridge.isEffectiveHost() || fromNetwork) {
-      state.hostBookId = bookId;
-      state.hostPageNum = targetPage;
-      if (typeof targetScrollRatio === 'number') {
-        state.hostScrollRatio = targetScrollRatio;
-      }
+    state.hostBookId = bookId;
+    state.hostPageNum = targetPage;
+    if (typeof targetScrollRatio === 'number') {
+      state.hostScrollRatio = targetScrollRatio;
     }
     highlightActiveBookCard();
 
@@ -614,7 +612,7 @@
 
       rebuildPdfPages(clamped, targetScrollRatio);
 
-      if (!fromNetwork && bridge.isEffectiveHost()) {
+      if (!fromNetwork) {
         broadcastBookState();
       }
     } catch (err) {
@@ -907,17 +905,13 @@
     $('page-input').value = clamped;
     scheduleVisibleWindowRender(state.scale);
 
-    if (bridge.isEffectiveHost()) {
+    if (!fromNetwork) {
       state.hostPageNum = clamped;
       broadcastBookState();
-    } else if (!fromNetwork && clamped !== state.hostPageNum) {
-      state.followHost = false;
-      updateFollowButtonUI();
     }
   }
 
   function broadcastBookState() {
-    if (!bridge.isEffectiveHost()) return;
     if (state.bookId === 'local') return;
     bridge.broadcastTcp({
       type: 'BOOK_STATE',
@@ -1054,7 +1048,6 @@
   }
 
   function broadcastVocabState() {
-    if (!bridge.isEffectiveHost()) return;
     const word = state.vocabFiltered[state.vocabIndex];
     if (!word) return;
     bridge.broadcastTcp({
@@ -1128,7 +1121,6 @@
   }
 
   function startQuizAsHost() {
-    if (!bridge.isEffectiveHost()) return;
     const catId = $('quiz-cat-select').value;
     const count = Number($('quiz-count-select').value) || 10;
     const mode = $('quiz-mode-select').value || 'ar2mean';
@@ -1142,6 +1134,7 @@
 
     state.quiz.active = true;
     state.quiz.finished = false;
+    state.quiz.controllerId = bridge.me ? bridge.me.id : null;
     state.quiz.difficulty = difficulty;
     state.quiz.questions = questions;
     state.quiz.currentIndex = 0;
@@ -1174,7 +1167,7 @@
       $('quiz-timer').textContent = `${qz.timeLeft}s`;
       if (qz.timeLeft <= 0) {
         clearInterval(qz.timerInterval);
-        if (bridge.isEffectiveHost() && !qz.revealed) {
+        if (!qz.revealed) {
           revealQuizRound(false);
         }
       }
@@ -1195,10 +1188,13 @@
     if (correct) sound.playCorrect();
     else sound.playWrong();
 
-    if (bridge.isEffectiveHost()) {
-      recordPlayerAnswer(bridge.me.id, optionId, correct, points);
+    const myId = bridge.me ? bridge.me.id : 'local-preview-host';
+    const isController = !qz.controllerId || qz.controllerId === myId;
+    if (isController) {
+      recordPlayerAnswer(myId, optionId, correct, points);
     } else {
-      bridge.sendTcp(bridge.getEffectiveHostId(), {
+      recordPlayerAnswer(myId, optionId, correct, points);
+      bridge.sendTcp(qz.controllerId, {
         type: 'QUIZ_ANSWER',
         index: qz.currentIndex,
         optionId,
@@ -1225,7 +1221,8 @@
     qz.answersByPlayer[pid] = { optionId, correct, points };
     renderScoreboard();
 
-    if (bridge.isEffectiveHost()) {
+    const myId = bridge.me ? bridge.me.id : 'local-preview-host';
+    if (!qz.controllerId || qz.controllerId === myId) {
       bridge.broadcastTcp({ type: 'QUIZ_SCORES', scores: qz.scores });
       const activeIds = bridge.participants.map((p) => p.id);
       const allAnswered = activeIds.every((id) => Boolean(qz.answersByPlayer[id]));
@@ -1238,7 +1235,7 @@
     qz.revealed = true;
     clearInterval(qz.timerInterval);
 
-    if (!fromNetwork && bridge.isEffectiveHost()) {
+    if (!fromNetwork) {
       bridge.broadcastTcp({ type: 'QUIZ_REVEAL', index: qz.currentIndex, scores: qz.scores });
     }
     renderQuizView();
@@ -1246,7 +1243,6 @@
   }
 
   function nextQuizRound() {
-    if (!bridge.isEffectiveHost()) return;
     const qz = state.quiz;
     if (qz.currentIndex + 1 >= qz.questions.length) {
       finishQuiz(false);
@@ -1264,7 +1260,7 @@
     clearInterval(qz.timerInterval);
     sound.playFinish();
 
-    if (!fromNetwork && bridge.isEffectiveHost()) {
+    if (!fromNetwork) {
       bridge.broadcastTcp({ type: 'QUIZ_FINISH', scores: qz.scores });
     }
     renderQuizView();
@@ -1312,7 +1308,7 @@
       if (qz.revealed) {
         revealBar.style.display = 'flex';
         $('quiz-reveal-text').textContent = `✅ ${q.revealText}`;
-        $('btn-quiz-next').style.display = bridge.isEffectiveHost() ? 'inline-flex' : 'none';
+        $('btn-quiz-next').style.display = 'inline-flex';
       } else {
         revealBar.style.display = 'none';
       }
@@ -1479,21 +1475,18 @@
         break;
 
       case 'TAB_CHANGE':
-        if (from === hostId && data.tab) {
+        if (data.tab) {
           closeModal('modal-welcome');
           switchTab(data.tab, true);
         }
         break;
 
       case 'READER_CLOSE':
-        if (from === hostId) {
-          setReaderMode(false);
-          document.body.classList.remove('hud-hidden');
-        }
+        setReaderMode(false);
+        document.body.classList.remove('hud-hidden');
         break;
 
       case 'BOOK_STATE':
-        if (from !== hostId) return;
         closeModal('modal-welcome');
         {
           const langChanged =
@@ -1525,7 +1518,7 @@
         break;
 
       case 'BOOK_SCROLL':
-        if (from !== hostId || !state.inReader) return;
+        if (!state.inReader) return;
         if (data.bookId && data.bookId !== state.bookId) return;
         if (typeof data.pageNum === 'number') state.hostPageNum = data.pageNum;
         if (typeof data.scrollRatio === 'number') {
@@ -1542,7 +1535,6 @@
 
       case 'LASER_POS':
         if (
-          from === hostId &&
           typeof data.page === 'number' &&
           typeof data.x === 'number' &&
           typeof data.y === 'number'
@@ -1572,7 +1564,6 @@
         break;
 
       case 'VOCAB_STATE':
-        if (from !== hostId) return;
         if (data.cat) {
           state.vocabCat = data.cat;
           $('vocab-cat-select').value = data.cat;
@@ -1601,10 +1592,10 @@
         break;
 
       case 'QUIZ_START':
-        if (from !== hostId) return;
         closeModal('modal-welcome');
         state.quiz.active = true;
         state.quiz.finished = false;
+        state.quiz.controllerId = from;
         state.quiz.difficulty = data.difficulty || 'medium';
         state.quiz.questions = data.questions || [];
         state.quiz.scores = data.scores || {};
@@ -1614,7 +1605,7 @@
         break;
 
       case 'QUIZ_ANSWER':
-        if (!bridge.isEffectiveHost() || !state.quiz.active) return;
+        if (!state.quiz.active) return;
         if (data.index !== state.quiz.currentIndex) return;
         {
           const q = state.quiz.questions[state.quiz.currentIndex];
@@ -1628,30 +1619,26 @@
         break;
 
       case 'QUIZ_SCORES':
-        if (from === hostId && data.scores) {
+        if (data.scores) {
           state.quiz.scores = data.scores;
           renderScoreboard();
         }
         break;
 
       case 'QUIZ_REVEAL':
-        if (from === hostId) {
-          if (data.scores) state.quiz.scores = data.scores;
-          revealQuizRound(true);
-        }
+        if (data.scores) state.quiz.scores = data.scores;
+        revealQuizRound(true);
         break;
 
       case 'QUIZ_NEXT':
-        if (from === hostId && typeof data.index === 'number') {
+        if (typeof data.index === 'number') {
           startQuizRound(data.index);
         }
         break;
 
       case 'QUIZ_FINISH':
-        if (from === hostId) {
-          if (data.scores) state.quiz.scores = data.scores;
-          finishQuiz(true);
-        }
+        if (data.scores) state.quiz.scores = data.scores;
+        finishQuiz(true);
         break;
 
       default:
@@ -1712,7 +1699,7 @@
     });
     applyI18n();
     if (state.inReader && state.bookId !== 'local') {
-      loadBook(state.bookId, 1, !bridge.isEffectiveHost());
+      loadBook(state.bookId, 1, false);
     }
   }
 
@@ -1753,13 +1740,11 @@
       switchTab('quiz');
     });
 
-    // Back to Library (Host broadcasts to room)
+    // Back to Library (broadcasts to room)
     const goBackToLibrary = () => {
       setReaderMode(false);
       document.body.classList.remove('hud-hidden');
-      if (bridge.isEffectiveHost()) {
-        bridge.broadcastTcp({ type: 'READER_CLOSE' });
-      }
+      bridge.broadcastTcp({ type: 'READER_CLOSE' });
     };
     $('readerBackBtn').addEventListener('click', goBackToLibrary);
     $('btn-back-library').addEventListener('click', goBackToLibrary);
@@ -1886,28 +1871,23 @@
         if (state.isProgrammaticScroll) return;
 
         const ratio = getScrollRatio();
-        if (bridge.isEffectiveHost()) {
-          state.hostPageNum = state.pageNum;
-          state.hostScrollRatio = ratio;
-          const now = Date.now();
-          if (now - state.lastScrollSentAt >= 250 && state.bookId !== 'local') {
-            state.lastScrollSentAt = now;
-            bridge.broadcastUdp({
-              type: 'BOOK_SCROLL',
-              bookId: state.bookId,
-              pageNum: state.pageNum,
-              scrollRatio: ratio,
-            });
-          }
-          clearTimeout(state.scrollSettleTimer);
-          state.scrollSettleTimer = setTimeout(() => {
-            scheduleVisibleWindowRender(state.scale);
-            broadcastBookState();
-          }, 450);
-        } else if (state.followHost && Math.abs(ratio - state.hostScrollRatio) > 0.04) {
-          state.followHost = false;
-          updateFollowButtonUI();
+        state.hostPageNum = state.pageNum;
+        state.hostScrollRatio = ratio;
+        const now = Date.now();
+        if (now - state.lastScrollSentAt >= 250 && state.bookId !== 'local') {
+          state.lastScrollSentAt = now;
+          bridge.broadcastUdp({
+            type: 'BOOK_SCROLL',
+            bookId: state.bookId,
+            pageNum: state.pageNum,
+            scrollRatio: ratio,
+          });
         }
+        clearTimeout(state.scrollSettleTimer);
+        state.scrollSettleTimer = setTimeout(() => {
+          scheduleVisibleWindowRender(state.scale);
+          broadcastBookState();
+        }, 450);
       });
     }, { passive: true });
 
@@ -1978,7 +1958,7 @@
     });
 
     const sendLaser = (targetEl, clientX, clientY) => {
-      if (!state.pointerEnabled || !bridge.isEffectiveHost()) return;
+      if (!state.pointerEnabled) return;
       const slot = targetEl && targetEl.closest ? targetEl.closest('.pdf-page-slot') : null;
       if (!slot) return;
       const pageNum = Number(slot.dataset.page);
