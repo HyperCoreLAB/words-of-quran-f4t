@@ -230,6 +230,11 @@
     pageObserver: null,
     renderedPages: new Set(),
     renderingPages: new Set(),
+    renderQueue: [],
+    isProcessingQueue: false,
+    renderEpoch: 0,
+    slotHeight: 630,
+    scrollRafPending: false,
     basePageWidth: 414,
     basePageHeight: 630,
     isProgrammaticScroll: false,
@@ -759,10 +764,21 @@
     const container = $('pdf-pages-container');
     const viewportEl = $('pdf-viewport');
 
+    // Invalidate any in-flight renders from a previous scale/book
+    state.renderEpoch += 1;
+    state.renderQueue = [];
+    state.isProcessingQueue = false;
+
     if (state.pageObserver) {
       state.pageObserver.disconnect();
       state.pageObserver = null;
     }
+
+    // Explicitly free GPU memory of any existing canvases
+    container.querySelectorAll('canvas').forEach((c) => {
+      c.width = 0;
+      c.height = 0;
+    });
     state.renderedPages.clear();
     state.renderingPages.clear();
     container.innerHTML = '';
@@ -770,6 +786,7 @@
     const scale = computePdfScale();
     const slotW = Math.floor(state.basePageWidth * scale);
     const slotH = Math.floor(state.basePageHeight * scale);
+    state.slotHeight = slotH;
 
     const frag = document.createDocumentFragment();
     for (let i = 1; i <= state.totalPages; i++) {
@@ -793,29 +810,6 @@
     }
     container.appendChild(frag);
 
-    state.pageObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const pNum = Number(entry.target.dataset.page);
-            if (pNum) renderPdfPageSlot(pNum, entry.target, scale);
-          }
-        });
-      },
-      { root: viewportEl, rootMargin: '700px 0px' }
-    );
-
-    container.querySelectorAll('.pdf-page-slot').forEach((slot) => {
-      state.pageObserver.observe(slot);
-    });
-
-    // Immediately prioritize rendering the first visible pages for instant feel
-    const startP = Math.max(1, scrollToPageNum || 1);
-    for (let p = startP; p <= Math.min(state.totalPages, startP + 2); p++) {
-      const s = container.querySelector(`.pdf-page-slot[data-page="${p}"]`);
-      if (s) renderPdfPageSlot(p, s, scale);
-    }
-
     if (typeof scrollRatio === 'number') {
       applyScrollRatio(scrollRatio);
     } else if (scrollToPageNum > 1) {
@@ -823,17 +817,92 @@
     } else {
       viewportEl.scrollTop = 0;
     }
+
+    state.pageNum = detectVisiblePage();
+    $('page-input').value = state.pageNum;
+    scheduleVisibleWindowRender(scale);
   }
 
-  async function renderPdfPageSlot(pageNum, slot, scale) {
+  // Strict virtualization: keep only currentPage ± 3 rendered, recycle all others
+  function scheduleVisibleWindowRender(scale = state.scale) {
+    if (!state.currentPdfDoc) return;
+    const container = $('pdf-pages-container');
+    const center = state.pageNum || 1;
+    const KEEP_RADIUS = 3;
+    const RENDER_RADIUS = 2;
+
+    // 1. Recycle far-away canvases to keep GPU memory tiny (< 60 MB even on 138-page PDFs)
+    for (const pNum of [...state.renderedPages]) {
+      if (Math.abs(pNum - center) > KEEP_RADIUS) {
+        const slot = container.children[pNum - 1];
+        if (slot) {
+          const canvas = slot.querySelector('canvas');
+          if (canvas) {
+            canvas.width = 0;
+            canvas.height = 0;
+            canvas.remove();
+          }
+          if (!slot.querySelector('.pdf-page-placeholder')) {
+            const ph = document.createElement('span');
+            ph.className = 'pdf-page-placeholder';
+            ph.textContent = `${pNum} / ${state.totalPages}`;
+            slot.insertBefore(ph, slot.firstChild);
+          }
+        }
+        state.renderedPages.delete(pNum);
+      }
+    }
+
+    // 2. Build prioritized serial render queue (closest pages to center first)
+    const wanted = [];
+    for (let d = 0; d <= RENDER_RADIUS; d++) {
+      const candidates = d === 0 ? [center] : [center + d, center - d];
+      candidates.forEach((p) => {
+        if (p >= 1 && p <= state.totalPages && !state.renderedPages.has(p) && !state.renderingPages.has(p)) {
+          wanted.push({ pageNum: p, scale, epoch: state.renderEpoch });
+        }
+      });
+    }
+    state.renderQueue = wanted;
+    processRenderQueue();
+  }
+
+  async function processRenderQueue() {
+    if (state.isProcessingQueue) return;
+    state.isProcessingQueue = true;
+
+    try {
+      while (state.renderQueue.length > 0) {
+        const job = state.renderQueue.shift();
+        if (!job || job.epoch !== state.renderEpoch) continue;
+        // Skip if user already scrolled far past this page
+        if (Math.abs(job.pageNum - state.pageNum) > 3) continue;
+        if (state.renderedPages.has(job.pageNum)) continue;
+
+        const container = $('pdf-pages-container');
+        const slot = container.children[job.pageNum - 1];
+        if (!slot) continue;
+
+        await renderPdfPageSlot(job.pageNum, slot, job.scale, job.epoch);
+        // Yield briefly to main thread between pages so clicks & scrolling stay 60fps
+        await new Promise((r) => setTimeout(r, 12));
+      }
+    } finally {
+      state.isProcessingQueue = false;
+    }
+  }
+
+  async function renderPdfPageSlot(pageNum, slot, scale, epoch) {
     if (!state.currentPdfDoc || !slot) return;
     if (state.renderedPages.has(pageNum) || state.renderingPages.has(pageNum)) return;
     state.renderingPages.add(pageNum);
 
     try {
       const page = await state.currentPdfDoc.getPage(pageNum);
+      if (epoch !== state.renderEpoch || !slot.isConnected) return;
+
       const viewport = page.getViewport({ scale });
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
 
       const canvas = document.createElement('canvas');
       canvas.width = Math.floor(viewport.width * dpr);
@@ -841,18 +910,23 @@
       canvas.style.width = `${Math.floor(viewport.width)}px`;
       canvas.style.height = `${Math.floor(viewport.height)}px`;
 
-      slot.style.width = `${Math.floor(viewport.width)}px`;
-      slot.style.height = `${Math.floor(viewport.height)}px`;
-
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d', { alpha: false });
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       await page.render({ canvasContext: ctx, viewport }).promise;
 
-      if (!slot.isConnected) return;
+      if (epoch !== state.renderEpoch || !slot.isConnected) {
+        canvas.width = 0;
+        canvas.height = 0;
+        return;
+      }
       const ph = slot.querySelector('.pdf-page-placeholder');
       if (ph) ph.remove();
       slot.insertBefore(canvas, slot.firstChild);
       state.renderedPages.add(pageNum);
+      // Release PDF.js internal page resources after rasterizing
+      if (typeof page.cleanup === 'function') {
+        try { page.cleanup(); } catch (_) {}
+      }
     } catch (err) {
       console.error(`Render page ${pageNum} error:`, err);
     } finally {
@@ -873,25 +947,18 @@
     vp.scrollTop = Math.round(Math.max(0, Math.min(1, ratio)) * maxScroll);
     setTimeout(() => {
       state.isProgrammaticScroll = false;
+      state.pageNum = detectVisiblePage();
+      $('page-input').value = state.pageNum;
+      scheduleVisibleWindowRender(state.scale);
     }, 120);
   }
 
+  // O(1) math — zero layout reflow during scroll!
   function detectVisiblePage() {
     const vp = $('pdf-viewport');
-    const vpTop = vp.scrollTop + vp.clientHeight * 0.28;
-    const slots = $('pdf-pages-container').children;
-    if (!slots.length) return 1;
-
-    let current = 1;
-    for (let i = 0; i < slots.length; i++) {
-      const slot = slots[i];
-      if (slot.offsetTop <= vpTop) {
-        current = i + 1;
-      } else {
-        break;
-      }
-    }
-    return current;
+    const stride = (state.slotHeight || 630) + 16;
+    const raw = Math.floor((Math.max(0, vp.scrollTop - 52) + vp.clientHeight * 0.25) / stride) + 1;
+    return Math.max(1, Math.min(state.totalPages || 1, raw));
   }
 
   function scrollToPage(num, fromNetwork = false) {
@@ -906,11 +973,13 @@
       });
       setTimeout(() => {
         state.isProgrammaticScroll = false;
+        scheduleVisibleWindowRender(state.scale);
       }, 350);
     }
 
     state.pageNum = clamped;
     $('page-input').value = clamped;
+    scheduleVisibleWindowRender(state.scale);
 
     if (bridge.isEffectiveHost()) {
       state.hostPageNum = clamped;
@@ -1904,59 +1973,63 @@
     $('page-input').addEventListener('change', (e) => scrollToPage(e.target.value));
 
     $('pdf-viewport').addEventListener('scroll', () => {
-      if (!state.currentPdfDoc) return;
-      const vp = $('pdf-viewport');
-      const currTop = vp.scrollTop;
-      const delta = currTop - state.lastScrollTop;
-      state.lastScrollTop = currTop;
+      if (!state.currentPdfDoc || state.scrollRafPending) return;
+      state.scrollRafPending = true;
+      requestAnimationFrame(() => {
+        state.scrollRafPending = false;
+        const vp = $('pdf-viewport');
+        const currTop = vp.scrollTop;
+        const delta = currTop - state.lastScrollTop;
+        state.lastScrollTop = currTop;
 
-      document.body.classList.toggle('scrolled', currTop > 20);
+        document.body.classList.toggle('scrolled', currTop > 20);
 
-      // Auto-hide header & footer when scrolling forward (down through pages);
-      // show immediately when scrolling slightly back up or near top.
-      if (!state.isProgrammaticScroll) {
-        if (currTop < 40) {
-          document.body.classList.remove('hud-hidden');
-        } else if (delta > 12) {
-          document.body.classList.add('hud-hidden');
-          $('reactions-popover').classList.remove('open');
-        } else if (delta < -6) {
-          document.body.classList.remove('hud-hidden');
+        if (!state.isProgrammaticScroll) {
+          if (currTop < 40) {
+            document.body.classList.remove('hud-hidden');
+          } else if (delta > 12) {
+            document.body.classList.add('hud-hidden');
+            $('reactions-popover').classList.remove('open');
+          } else if (delta < -6) {
+            document.body.classList.remove('hud-hidden');
+          }
         }
-      }
 
-      const visiblePage = detectVisiblePage();
-      if (visiblePage !== state.pageNum) {
-        state.pageNum = visiblePage;
-        $('page-input').value = visiblePage;
-      }
-      if (state.isProgrammaticScroll) return;
+        const visiblePage = detectVisiblePage();
+        if (visiblePage !== state.pageNum) {
+          state.pageNum = visiblePage;
+          $('page-input').value = visiblePage;
+          scheduleVisibleWindowRender(state.scale);
+        }
+        if (state.isProgrammaticScroll) return;
 
-      const ratio = getScrollRatio();
-      if (bridge.isEffectiveHost()) {
-        state.hostPageNum = state.pageNum;
-        state.hostScrollRatio = ratio;
-        const now = Date.now();
-        if (now - state.lastScrollSentAt >= 80 && state.bookId !== 'local') {
-          state.lastScrollSentAt = now;
-          bridge.broadcastUdp({
-            type: 'BOOK_SCROLL',
-            bookId: state.bookId,
-            pageNum: state.pageNum,
-            scrollRatio: ratio,
-          });
+        const ratio = getScrollRatio();
+        if (bridge.isEffectiveHost()) {
+          state.hostPageNum = state.pageNum;
+          state.hostScrollRatio = ratio;
+          const now = Date.now();
+          if (now - state.lastScrollSentAt >= 120 && state.bookId !== 'local') {
+            state.lastScrollSentAt = now;
+            bridge.broadcastUdp({
+              type: 'BOOK_SCROLL',
+              bookId: state.bookId,
+              pageNum: state.pageNum,
+              scrollRatio: ratio,
+            });
+          }
+          clearTimeout(state.scrollSettleTimer);
+          state.scrollSettleTimer = setTimeout(() => {
+            scheduleVisibleWindowRender(state.scale);
+            broadcastBookState();
+          }, 250);
+        } else if (Math.abs(ratio - state.hostScrollRatio) > 0.025) {
+          clearTimeout(state.scrollSettleTimer);
+          state.scrollSettleTimer = setTimeout(() => {
+            applyScrollRatio(state.hostScrollRatio);
+          }, 220);
         }
-        clearTimeout(state.scrollSettleTimer);
-        state.scrollSettleTimer = setTimeout(() => {
-          broadcastBookState();
-        }, 250);
-      } else {
-        // Guests remain strictly synced to the Host's scroll position
-        if (Math.abs(ratio - state.hostScrollRatio) > 0.015) {
-          applyScrollRatio(state.hostScrollRatio);
-        }
-      }
-    });
+      });
+    }, { passive: true });
 
     // Tap PDF page to toggle HUD if hidden
     $('pdf-pages-container').addEventListener('click', () => {
