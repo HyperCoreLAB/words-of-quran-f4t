@@ -574,14 +574,15 @@ body.hud-hidden #bottomFooterWrap {
 }
 
 .shelf-thumb {
-  width: 68px;
-  height: 94px;
-  object-fit: contain;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.94);
-  padding: 3px;
+  width: 84px;
+  height: 84px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 14px;
+  background: transparent;
+  padding: 0;
   flex-shrink: 0;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 .shelf-info {
@@ -633,11 +634,13 @@ body.hud-hidden #bottomFooterWrap {
 }
 
 .welcome-covers img {
-  height: 120px;
-  width: auto;
-  border-radius: 10px;
-  background: #fff;
-  padding: 3px;
+  height: 112px;
+  width: 112px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 16px;
+  background: transparent;
+  padding: 0;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
 }
 
@@ -1135,12 +1138,13 @@ body.hud-hidden #bottomFooterWrap {
 }
 
 .book-thumb {
-  width: 56px;
-  height: 78px;
-  object-fit: contain;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.94);
-  padding: 2px;
+  width: 68px;
+  height: 68px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 12px;
+  background: transparent;
+  padding: 0;
   flex-shrink: 0;
 }
 
