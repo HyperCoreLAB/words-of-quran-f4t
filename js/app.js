@@ -232,7 +232,11 @@
     renderingPages: new Set(),
     renderQueue: [],
     isProcessingQueue: false,
+    activeRenderTask: null,
+    activeRenderPage: null,
     renderEpoch: 0,
+    renderDebounceTimer: null,
+    lastAvatarSig: '',
     slotHeight: 630,
     scrollRafPending: false,
     basePageWidth: 414,
@@ -378,6 +382,9 @@
   function renderHeaderAvatars() {
     const strip = $('header-avatar-strip');
     if (!strip) return;
+    const sig = bridge.participants.slice(0, 4).map((p) => p.id).join('|');
+    if (sig === state.lastAvatarSig) return;
+    state.lastAvatarSig = sig;
     strip.innerHTML = '';
     bridge.participants.slice(0, 4).forEach((p) => {
       const box = document.createElement('span');
@@ -686,7 +693,7 @@
           url: pdfUrl,
           rangeChunkSize: 65536,
           disableStream: false,
-          disableAutoFetch: false,
+          disableAutoFetch: true,
         });
         pdfDoc = await loadingTask.promise;
         state.pdfDocCache[cacheKey] = pdfDoc;
@@ -764,9 +771,14 @@
     const container = $('pdf-pages-container');
     const viewportEl = $('pdf-viewport');
 
-    // Invalidate any in-flight renders from a previous scale/book
+    // Invalidate & cancel any in-flight render from a previous scale/book
     state.renderEpoch += 1;
     state.renderQueue = [];
+    if (state.activeRenderTask) {
+      try { state.activeRenderTask.cancel(); } catch (_) {}
+      state.activeRenderTask = null;
+      state.activeRenderPage = null;
+    }
     state.isProcessingQueue = false;
 
     if (state.pageObserver) {
@@ -823,15 +835,24 @@
     scheduleVisibleWindowRender(scale);
   }
 
-  // Strict virtualization: keep only currentPage ± 3 rendered, recycle all others
+  // Ultra-fast virtualization: keep only currentPage ± 2 rendered, cancel stale renders immediately
   function scheduleVisibleWindowRender(scale = state.scale) {
     if (!state.currentPdfDoc) return;
     const container = $('pdf-pages-container');
     const center = state.pageNum || 1;
-    const KEEP_RADIUS = 3;
-    const RENDER_RADIUS = 2;
+    const KEEP_RADIUS = 2;
+    const RENDER_RADIUS = 1;
 
-    // 1. Recycle far-away canvases to keep GPU memory tiny (< 60 MB even on 138-page PDFs)
+    // Cancel any in-flight render for a page we already scrolled far away from
+    if (state.activeRenderTask && state.activeRenderPage !== null) {
+      if (Math.abs(state.activeRenderPage - center) > KEEP_RADIUS) {
+        try { state.activeRenderTask.cancel(); } catch (_) {}
+        state.activeRenderTask = null;
+        state.activeRenderPage = null;
+      }
+    }
+
+    // 1. Recycle far-away canvases immediately to keep GPU memory minimal
     for (const pNum of [...state.renderedPages]) {
       if (Math.abs(pNum - center) > KEEP_RADIUS) {
         const slot = container.children[pNum - 1];
@@ -853,7 +874,7 @@
       }
     }
 
-    // 2. Build prioritized serial render queue (closest pages to center first)
+    // 2. Build prioritized serial render queue (current page first, then immediate neighbors)
     const wanted = [];
     for (let d = 0; d <= RENDER_RADIUS; d++) {
       const candidates = d === 0 ? [center] : [center + d, center - d];
@@ -875,8 +896,7 @@
       while (state.renderQueue.length > 0) {
         const job = state.renderQueue.shift();
         if (!job || job.epoch !== state.renderEpoch) continue;
-        // Skip if user already scrolled far past this page
-        if (Math.abs(job.pageNum - state.pageNum) > 3) continue;
+        if (Math.abs(job.pageNum - state.pageNum) > 2) continue;
         if (state.renderedPages.has(job.pageNum)) continue;
 
         const container = $('pdf-pages-container');
@@ -884,8 +904,7 @@
         if (!slot) continue;
 
         await renderPdfPageSlot(job.pageNum, slot, job.scale, job.epoch);
-        // Yield briefly to main thread between pages so clicks & scrolling stay 60fps
-        await new Promise((r) => setTimeout(r, 12));
+        await new Promise((r) => setTimeout(r, 16));
       }
     } finally {
       state.isProcessingQueue = false;
@@ -902,7 +921,7 @@
       if (epoch !== state.renderEpoch || !slot.isConnected) return;
 
       const viewport = page.getViewport({ scale });
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      const dpr = 1; // Fast 1x rasterization prevents GPU/memory stalls on 138-page PDFs
 
       const canvas = document.createElement('canvas');
       canvas.width = Math.floor(viewport.width * dpr);
@@ -911,8 +930,15 @@
       canvas.style.height = `${Math.floor(viewport.height)}px`;
 
       const ctx = canvas.getContext('2d', { alpha: false });
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      await page.render({ canvasContext: ctx, viewport }).promise;
+      const renderTask = page.render({ canvasContext: ctx, viewport });
+      state.activeRenderTask = renderTask;
+      state.activeRenderPage = pageNum;
+      await renderTask.promise;
+
+      if (state.activeRenderTask === renderTask) {
+        state.activeRenderTask = null;
+        state.activeRenderPage = null;
+      }
 
       if (epoch !== state.renderEpoch || !slot.isConnected) {
         canvas.width = 0;
@@ -923,12 +949,13 @@
       if (ph) ph.remove();
       slot.insertBefore(canvas, slot.firstChild);
       state.renderedPages.add(pageNum);
-      // Release PDF.js internal page resources after rasterizing
       if (typeof page.cleanup === 'function') {
         try { page.cleanup(); } catch (_) {}
       }
     } catch (err) {
-      console.error(`Render page ${pageNum} error:`, err);
+      if (err && err.name !== 'RenderingCancelledException') {
+        console.error(`Render page ${pageNum} error:`, err);
+      }
     } finally {
       state.renderingPages.delete(pageNum);
     }
@@ -1999,7 +2026,11 @@
         if (visiblePage !== state.pageNum) {
           state.pageNum = visiblePage;
           $('page-input').value = visiblePage;
-          scheduleVisibleWindowRender(state.scale);
+          // Debounce heavy page rendering briefly while fast-scrolling so Host never stutters
+          clearTimeout(state.renderDebounceTimer);
+          state.renderDebounceTimer = setTimeout(() => {
+            scheduleVisibleWindowRender(state.scale);
+          }, 90);
         }
         if (state.isProgrammaticScroll) return;
 
@@ -2008,7 +2039,7 @@
           state.hostPageNum = state.pageNum;
           state.hostScrollRatio = ratio;
           const now = Date.now();
-          if (now - state.lastScrollSentAt >= 120 && state.bookId !== 'local') {
+          if (now - state.lastScrollSentAt >= 250 && state.bookId !== 'local') {
             state.lastScrollSentAt = now;
             bridge.broadcastUdp({
               type: 'BOOK_SCROLL',
@@ -2021,7 +2052,7 @@
           state.scrollSettleTimer = setTimeout(() => {
             scheduleVisibleWindowRender(state.scale);
             broadcastBookState();
-          }, 250);
+          }, 450);
         } else if (Math.abs(ratio - state.hostScrollRatio) > 0.025) {
           clearTimeout(state.scrollSettleTimer);
           state.scrollSettleTimer = setTimeout(() => {
