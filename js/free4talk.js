@@ -178,31 +178,47 @@
       }
     }
 
+    _getAllActiveParticipants() {
+      const map = new Map();
+      this.participants.forEach((p) => {
+        if (p && p.id) map.set(String(p.id), { id: String(p.id), role: String(p.role || 'GUEST').toUpperCase() });
+      });
+      if (this.me && this.me.id) {
+        const myId = String(this.me.id);
+        const myRole = String(this.me.role || 'GUEST').toUpperCase();
+        map.set(myId, { id: myId, role: myRole });
+      }
+      return Array.from(map.values());
+    }
+
     /**
      * Deterministic Effective Host election:
-     * 1. If an active participant has role === 'OWNER', they are Host.
-     * 2. If OWNER left, Free4Talk does not auto-transfer ownership;
-     *    all clients deterministically elect the lexicographically smallest active ID.
+     * 1. If ME has role === 'OWNER', ME is always Host.
+     * 2. If only 1 participant is active, ME is always Host.
+     * 3. If another active participant has role === 'OWNER', they are Host.
+     * 4. If OWNER left, all clients deterministically elect the lexicographically smallest active ID.
      */
     getEffectiveHostId() {
-      if (!this.participants.length) {
-        return this.me ? this.me.id : null;
-      }
-      const owner = this.participants.find((p) => p.role === 'OWNER');
+      const all = this._getAllActiveParticipants();
+      if (!all.length) return this.me ? String(this.me.id) : null;
+      if (all.length === 1) return all[0].id;
+      const owner = all.find((p) => p.role === 'OWNER');
       if (owner) return owner.id;
-      const sorted = [...this.participants].sort((a, b) =>
-        a.id.localeCompare(b.id)
-      );
+      const sorted = [...all].sort((a, b) => a.id.localeCompare(b.id));
       return sorted[0].id;
     }
 
     isEffectiveHost() {
-      if (!this.me) return false;
-      return this.me.id === this.getEffectiveHostId();
+      // Never lock out the user before ME arrives or when alone in the room
+      if (!this.me || !this.me.id) return true;
+      if (String(this.me.role || '').toUpperCase() === 'OWNER') return true;
+      const all = this._getAllActiveParticipants();
+      if (all.length <= 1) return true;
+      return String(this.me.id) === this.getEffectiveHostId();
     }
 
     isOriginalOwner() {
-      return Boolean(this.me && this.me.role === 'OWNER');
+      return Boolean(this.me && String(this.me.role || '').toUpperCase() === 'OWNER');
     }
 
     getOtherParticipantIds() {
