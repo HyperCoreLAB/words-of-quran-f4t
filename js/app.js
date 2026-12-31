@@ -365,9 +365,9 @@
     $('btn-pointer').style.display = 'inline-flex';
     $('btn-open-books').style.display = 'inline-flex';
     if ($('btn-header-books')) $('btn-header-books').style.display = 'inline-flex';
-    $('btn-back-library').style.display = 'inline-flex';
+    if ($('btn-back-library')) $('btn-back-library').style.display = 'inline-flex';
     $('readerBackBtn').style.visibility = 'visible';
-    $('btn-bookmark').style.display = 'inline-flex';
+    if ($('btn-bookmark')) $('btn-bookmark').style.display = 'inline-flex';
     $('btn-follow-host').style.display = isHost ? 'none' : 'inline-flex';
     if (!isHost) {
       updateFollowButtonUI();
@@ -1721,7 +1721,9 @@
     if ($('btn-header-books')) {
       $('btn-header-books').addEventListener('click', () => openModal('modal-books'));
     }
-    $('btn-open-bookmarks').addEventListener('click', () => openModal('modal-bookmarks'));
+    if ($('btn-open-bookmarks')) {
+      $('btn-open-bookmarks').addEventListener('click', () => openModal('modal-bookmarks'));
+    }
     $('btn-open-participants').addEventListener('click', () => {
       renderParticipantsList();
       openModal('modal-participants');
@@ -1755,7 +1757,7 @@
       bridge.broadcastTcp({ type: 'READER_CLOSE' });
     };
     $('readerBackBtn').addEventListener('click', goBackToLibrary);
-    $('btn-back-library').addEventListener('click', goBackToLibrary);
+    if ($('btn-back-library')) $('btn-back-library').addEventListener('click', goBackToLibrary);
 
     // Books Library Shelf cards (Host syncs to room; Guests can also open freely)
     document.querySelectorAll('.shelf-card').forEach((card) => {
@@ -1923,11 +1925,13 @@
       state.scale = Math.max(0.5, state.scale - 0.15);
       rebuildPdfPages(state.pageNum, ratio);
     });
-    $('btn-fit-width').addEventListener('click', () => {
-      state.fitWidth = true;
-      const ratio = getScrollRatio();
-      rebuildPdfPages(state.pageNum, ratio);
-    });
+    if ($('btn-fit-width')) {
+      $('btn-fit-width').addEventListener('click', () => {
+        state.fitWidth = true;
+        const ratio = getScrollRatio();
+        rebuildPdfPages(state.pageNum, ratio);
+      });
+    }
 
     // Follow host pill (re-snap guest to host)
     $('btn-follow-host').addEventListener('click', () => {
