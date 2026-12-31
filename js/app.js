@@ -1760,21 +1760,27 @@
       });
     });
 
+    const guardHostAction = () => {
+      if (bridge.isEffectiveHost()) return true;
+      showToast('👑 Only the room Host controls navigation — you are synced live!');
+      return false;
+    };
+
     // Tabs (Host-only navigation)
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (!bridge.isEffectiveHost()) return;
+        if (!guardHostAction()) return;
         switchTab(btn.dataset.tab);
       });
     });
     $('btn-hero-quiz').addEventListener('click', () => {
-      if (!bridge.isEffectiveHost()) return;
+      if (!guardHostAction()) return;
       switchTab('quiz');
     });
 
     // Back to Library (Host-only, synced to room)
     const goBackToLibrary = () => {
-      if (!bridge.isEffectiveHost()) return;
+      if (!guardHostAction()) return;
       setReaderMode(false);
       document.body.classList.remove('hud-hidden');
       bridge.broadcastTcp({ type: 'READER_CLOSE' });
@@ -1812,7 +1818,7 @@
     // Books Library Shelf cards (Host-only)
     document.querySelectorAll('.shelf-card').forEach((card) => {
       card.addEventListener('click', () => {
-        if (!bridge.isEffectiveHost()) return;
+        if (!guardHostAction()) return;
         const bookId = card.dataset.openBook;
         const langCode = card.dataset.openLang || 'en';
         state.pdfLang = langCode;
@@ -1828,7 +1834,7 @@
     // Book Switcher Glass Modal cards (Host-only)
     document.querySelectorAll('.book-card').forEach((card) => {
       card.addEventListener('click', () => {
-        if (!bridge.isEffectiveHost()) return;
+        if (!guardHostAction()) return;
         closeAllModals();
         if (card.dataset.book) loadBook(card.dataset.book, 1);
       });

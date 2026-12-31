@@ -13,9 +13,10 @@
 
   const isLocalDevServer =
     window.location.href.indexOf('http://localhost:3456/') === 0;
-  const PARENT_ORIGIN = isLocalDevServer
-    ? 'http://localhost:6969'
-    : 'https://www.free4talk.com';
+  const ALLOWED_ORIGINS = isLocalDevServer
+    ? ['http://localhost:6969']
+    : ['https://www.free4talk.com', 'https://free4talk.com'];
+  let activeParentOrigin = ALLOWED_ORIGINS[0];
 
   const COMMAND = {
     ME: 'ME',
@@ -75,6 +76,22 @@
       if (this.isEmbedded) {
         window.addEventListener('message', this._onWindowMessage);
         this._sendReadyOnce();
+        // Safety fallback: if embedded inside a non-Free4Talk iframe (e.g. preview pane)
+        // that never responds with Free4Talk READY, unlock standalone host mode after 2s
+        // so the UI never freezes.
+        setTimeout(() => {
+          if (!this.isReady) {
+            this.isEmbedded = false;
+            this.me = { id: 'local-preview-host', role: 'OWNER' };
+            this.participants = [{ id: 'local-preview-host', role: 'OWNER' }];
+            this.displayMode = 'NORMAL';
+            this.emit('me', this.me);
+            this.emit('participants', this.participants);
+            this.emit('displayMode', this.displayMode);
+            this.isReady = true;
+            this.emit('ready', { standalone: true });
+          }
+        }, 2000);
       } else {
         // Standalone local preview mode (outside Free4Talk iframe)
         // Never asks for personal info; uses a synthetic local preview ID.
@@ -95,18 +112,23 @@
 
     _postToParent(payload) {
       if (!this.isEmbedded || !window.parent) return;
-      window.parent.postMessage(payload, PARENT_ORIGIN);
+      window.parent.postMessage(payload, activeParentOrigin);
     }
 
     _sendReadyOnce() {
       if (this.readySent) return;
       this.readySent = true;
-      this._postToParent({ cmd: COMMAND.READY });
+      ALLOWED_ORIGINS.forEach((origin) => {
+        try {
+          window.parent.postMessage({ cmd: COMMAND.READY }, origin);
+        } catch (_) {}
+      });
     }
 
     _onWindowMessage(event) {
       if (event.source !== window.parent) return;
-      if (event.origin !== PARENT_ORIGIN) return;
+      if (!ALLOWED_ORIGINS.includes(event.origin)) return;
+      activeParentOrigin = event.origin;
 
       const message = event.data;
       if (!message || typeof message !== 'object') return;
@@ -251,7 +273,7 @@
       });
 
       const iframe = document.createElement('iframe');
-      iframe.src = `${PARENT_ORIGIN}/external-app-client.html?${params.toString()}`;
+      iframe.src = `${activeParentOrigin}/external-app-client.html?${params.toString()}`;
       iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
       iframe.setAttribute('scrolling', 'no');
       iframe.setAttribute('title', type === 'avatar' ? 'Participant Avatar' : 'Participant Name');
