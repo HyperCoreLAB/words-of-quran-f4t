@@ -1,133 +1,181 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en" data-theme="dark" data-paper="paper">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>কুরআনের শব্দাবলি | Words of Quran</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Words of Quran | কুরআনের শব্দাবলি</title>
     <link rel="icon" type="image/png" href="./icon.png" />
+    <link rel="prefetch" href="./books/level-1-en.pdf" as="fetch" crossorigin />
+    <link rel="prefetch" href="./books/level-2-en.pdf" as="fetch" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./css/style.css" />
   </head>
   <body>
+    <div class="ios-ambient"></div>
+
     <div class="app-shell">
-      <!-- Top Navigation Bar -->
-      <header class="topbar">
-        <div class="brand">
-          <img src="./icon.png" alt="App Icon" class="brand-icon" />
-          <div>
-            <div class="brand-title" data-i18n="appTitle">কুরআনের শব্দাবলি</div>
-            <div class="brand-sub" data-i18n="appSub">Free4Talk Group Study Room</div>
+      <!-- Permanent Circular iOS 27 Back Button (Reader Mode) -->
+      <button id="readerBackBtn" class="ios-glass" title="Back to Books Library" aria-label="Back to Books">←</button>
+
+      <!-- Floating Centered Rounded iOS 27 Liquid Glass Header -->
+      <header id="topHeaderWrap">
+        <div id="topHeaderPill" class="ios-glass">
+          <div class="header-left">
+            <img src="./icon.png" alt="Words of Quran" class="brand-icon" />
+            <span class="brand-title" data-i18n="appTitle">Words of Quran</span>
           </div>
-        </div>
 
-        <nav class="tabs" role="tablist">
-          <button class="tab-btn active" data-tab="books" role="tab">
-            📖 <span data-i18n="tabBooks">বই (PDF)</span>
-          </button>
-          <button class="tab-btn" data-tab="vocab" role="tab">
-            🗂️ <span data-i18n="tabVocab">ফ্ল্যাশকার্ড</span>
-          </button>
-          <button class="tab-btn" data-tab="quiz" role="tab">
-            🏆 <span data-i18n="tabQuiz">লাইভ কুইজ</span>
-          </button>
-        </nav>
+          <nav class="header-tabs" role="tablist">
+            <button class="tab-btn active" data-tab="books" role="tab">
+              📖 <span data-i18n="tabBooks">Books</span>
+            </button>
+            <button class="tab-btn" data-tab="vocab" role="tab">
+              🗂️ <span data-i18n="tabVocab">Flashcards</span>
+            </button>
+            <button class="tab-btn" data-tab="quiz" role="tab">
+              🏆 <span data-i18n="tabQuiz">Quiz</span>
+            </button>
+          </nav>
 
-        <div class="topbar-right">
-          <span id="role-pill" class="role-pill">Connecting...</span>
-          <button id="btn-mute" class="icon-btn" title="Toggle Sound">🔊</button>
-          <button id="btn-lang" class="icon-btn" title="Switch Language">বাংলা / EN</button>
+          <!-- Right Side of Centered Header: Books Pop-up + Participants + Language/Settings -->
+          <div class="header-right">
+            <button id="btn-header-books" class="ios-pill-btn" title="Books &amp; Library Options">📚</button>
+            <button id="btn-open-participants" class="ios-pill-btn" title="Room Participants">
+              <span id="role-dot" class="role-dot"></span>
+              <span>👥 <span id="participant-count">1</span></span>
+            </button>
+            <button id="btn-open-settings" class="ios-pill-btn" title="Language &amp; Settings">
+              🌐 <span id="header-lang-badge">EN</span> ⚙
+            </button>
+          </div>
         </div>
       </header>
 
-      <!-- Live Room Participants & Quick Study Signals -->
-      <div class="participants-bar">
-        <div id="participants-list" class="participants-list"></div>
-        <div class="reaction-bar">
-          <button class="react-btn" data-react="✋" title="Raise Hand">✋</button>
-          <button class="react-btn" data-react="✅" title="Understood">✅</button>
-          <button class="react-btn" data-react="❓" title="Please Repeat">❓</button>
-          <button class="react-btn" data-react="👏" title="Great">👏</button>
-        </div>
-      </div>
-
-      <!-- Main Panels -->
+      <!-- Main Full-Screen Content -->
       <main class="main-content">
-        <!-- TAB 1: Synchronized PDF Book Reader -->
+        <!-- TAB 1: Library Shelf + Full-Screen Continuous Scroll PDF Reader (No Sidebar) -->
         <section id="panel-books" class="panel active">
-          <div class="books-layout">
-            <aside class="books-sidebar">
-              <div class="sidebar-section-title" data-i18n="pdfLangLabel">বইয়ের ভাষা / Book Language</div>
-              <div class="pdf-lang-pills" role="group" aria-label="PDF Language">
-                <button class="lang-pill active" data-pdf-lang="bn">বাংলা</button>
-                <button class="lang-pill" data-pdf-lang="en">English</button>
-                <button class="lang-pill" data-pdf-lang="ar">العربية</button>
+          <!-- Books Library Shelf (English first, then Arabic, then Bengali) -->
+          <div id="books-library-view" class="library-view">
+            <div class="library-hero ios-glass">
+              <div>
+                <h1 data-i18n="libraryHeroTitle">Words of Quran — Library</h1>
+                <p data-i18n="libraryHeroSub">Choose a book thumbnail to open the full-screen synced PDF reader, or jump straight into the Quiz.</p>
               </div>
-
-              <div class="sidebar-section-title" data-i18n="selectBook">বই নির্বাচন করুন</div>
-
-              <button class="book-card active" data-book="level1">
-                <img src="./assets/book-1.png" alt="Level 1 Cover" class="book-thumb" />
-                <div class="book-meta">
-                  <span class="book-badge">বুক ১ • লেভেল–১</span>
-                  <h4 data-i18n="book1Title">কুরআনের শব্দাবলি — লেভেল ১</h4>
-                  <p data-i18n="book1Desc">জোবায়ের আল মাহমুদ • ৬০০ শব্দে ৬০,০৫৬ শব্দ</p>
-                </div>
-              </button>
-
-              <button class="book-card" data-book="level2">
-                <img src="./assets/book-2.png" alt="Level 2 Cover" class="book-thumb" />
-                <div class="book-meta">
-                  <span class="book-badge">বুক ২ • লেভেল–২</span>
-                  <h4 data-i18n="book2Title">কুরআনের শব্দাবলি — লেভেল ২</h4>
-                  <p data-i18n="book2Desc">জোবায়ের আল মাহমুদ • ৯০০ শব্দে ৭,৫০০ শব্দ</p>
-                </div>
-              </button>
-
-              <label class="local-pdf-label">
-                📂 <span data-i18n="loadLocalPdf">নিজের PDF খুলুন</span>
-                <input id="local-pdf-input" type="file" accept="application/pdf" hidden />
-              </label>
-
-              <div class="sidebar-section-title" data-i18n="bookmarks">শেয়ার্ড বুকমার্ক</div>
-              <div id="bookmarks-list" class="bookmarks-list"></div>
-
-              <div class="cover-showcase">
-                <img src="./assets/books-cover.png" alt="Quranic Vocabulary Books" />
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="btn-hero-quiz" class="ios-pill-btn active">🏆 <span data-i18n="tabQuiz">Quiz</span></button>
+                <label class="ios-pill-btn" style="cursor:pointer;">
+                  📂 <span data-i18n="loadLocalPdf">Open Local PDF</span>
+                  <input id="local-pdf-input-shelf" type="file" accept="application/pdf" hidden />
+                </label>
               </div>
-            </aside>
+            </div>
 
-            <div class="pdf-stage-wrap">
-              <div class="pdf-toolbar">
-                <div class="toolbar-group">
-                  <span class="page-total" data-i18n="pageLabel">পৃষ্ঠা</span>
-                  <input id="page-input" class="page-input" type="number" min="1" value="1" />
-                  <span id="page-total" class="page-total">/ 1</span>
-                </div>
-
-                <div class="toolbar-group">
-                  <button id="btn-zoom-out" class="icon-btn">−</button>
-                  <span id="zoom-label" class="page-total">100%</span>
-                  <button id="btn-zoom-in" class="icon-btn">+</button>
-                  <button id="btn-fit-width" class="icon-btn" data-i18n="fitWidth">ফিট</button>
-                </div>
-
-                <div class="toolbar-group">
-                  <button id="btn-pointer" class="icon-btn" title="Live Laser Pointer">🔴 <span data-i18n="pointer">পয়েন্টার</span></button>
-                  <button id="btn-bookmark" class="icon-btn" title="Bookmark Page">🔖</button>
-                  <button id="btn-follow-host" class="icon-btn active" title="Follow Host">🔗 <span data-i18n="followingHost">হোস্ট সিঙ্ক</span></button>
-                </div>
+            <!-- English Edition First (Default) -->
+            <div class="library-section">
+              <div class="library-section-header">
+                <span class="library-section-title">🇬🇧 English Edition (Default)</span>
               </div>
+              <div class="book-shelf-grid">
+                <button class="shelf-card" data-open-book="level1" data-open-lang="en">
+                  <img src="./assets/book-1.png" alt="Words of Quran Level 1 English" class="shelf-thumb" />
+                  <div class="shelf-info">
+                    <div class="shelf-tags">
+                      <span class="shelf-tag">English</span>
+                      <span class="shelf-tag gold">Level 1 • 10p</span>
+                    </div>
+                    <h3>Words of Quran — Level 1</h3>
+                    <p>Core high-frequency Quranic words with transliteration &amp; English meanings.</p>
+                  </div>
+                </button>
+                <button class="shelf-card" data-open-book="level2" data-open-lang="en">
+                  <img src="./assets/book-2.png" alt="Words of Quran Level 2 English" class="shelf-thumb" />
+                  <div class="shelf-info">
+                    <div class="shelf-tags">
+                      <span class="shelf-tag">English</span>
+                      <span class="shelf-tag gold">Level 2 • 8p</span>
+                    </div>
+                    <h3>Words of Quran — Level 2</h3>
+                    <p>Intermediate &amp; advanced Quranic vocabulary with English meanings.</p>
+                  </div>
+                </button>
+              </div>
+            </div>
 
-              <div id="pdf-viewport" class="pdf-viewport">
-                <div id="pdf-pages-container" class="pdf-pages-container"></div>
-                <div id="pdf-status-overlay" class="pdf-status-overlay">
-                  <div id="pdf-status-text">Loading PDF...</div>
-                </div>
+            <!-- Arabic Edition -->
+            <div class="library-section">
+              <div class="library-section-header">
+                <span class="library-section-title">🇸🇦 النسخة العربية — Arabic Edition</span>
+              </div>
+              <div class="book-shelf-grid">
+                <button class="shelf-card" data-open-book="level1" data-open-lang="ar">
+                  <img src="./assets/book-1.png" alt="Words of Quran Level 1 Arabic" class="shelf-thumb" />
+                  <div class="shelf-info">
+                    <div class="shelf-tags">
+                      <span class="shelf-tag">العربية</span>
+                      <span class="shelf-tag gold">المستوى ١ • 10p</span>
+                    </div>
+                    <h3>كلمات القرآن — المستوى الأول</h3>
+                    <p>الكلمات القرآنية الأكثر تكراراً مع المعاني الميسّرة باللغة العربية.</p>
+                  </div>
+                </button>
+                <button class="shelf-card" data-open-book="level2" data-open-lang="ar">
+                  <img src="./assets/book-2.png" alt="Words of Quran Level 2 Arabic" class="shelf-thumb" />
+                  <div class="shelf-info">
+                    <div class="shelf-tags">
+                      <span class="shelf-tag">العربية</span>
+                      <span class="shelf-tag gold">المستوى ٢ • 7p</span>
+                    </div>
+                    <h3>كلمات القرآن — المستوى الثاني</h3>
+                    <p>المستوى المتقدم من المفردات القرآنية الشائعة باللغة العربية.</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bengali Edition -->
+            <div class="library-section">
+              <div class="library-section-header">
+                <span class="library-section-title">🇧🇩 বাংলা সংস্করণ — Bengali Edition</span>
+              </div>
+              <div class="book-shelf-grid">
+                <button class="shelf-card" data-open-book="level1" data-open-lang="bn">
+                  <img src="./assets/book-1.png" alt="কুরআনের শব্দাবলি লেভেল ১" class="shelf-thumb" />
+                  <div class="shelf-info">
+                    <div class="shelf-tags">
+                      <span class="shelf-tag">বাংলা</span>
+                      <span class="shelf-tag gold">লেভেল ১ • 106p</span>
+                    </div>
+                    <h3>কুরআনের শব্দাবলি — লেভেল ১</h3>
+                    <p>জোবায়ের আল মাহমুদ • ৬০০ শব্দে আল কুরআনের ৬০,০৫৬ শব্দ।</p>
+                  </div>
+                </button>
+                <button class="shelf-card" data-open-book="level2" data-open-lang="bn">
+                  <img src="./assets/book-2.png" alt="কুরআনের শব্দাবলি লেভেল ২" class="shelf-thumb" />
+                  <div class="shelf-info">
+                    <div class="shelf-tags">
+                      <span class="shelf-tag">বাংলা</span>
+                      <span class="shelf-tag gold">লেভেল ২ • 138p</span>
+                    </div>
+                    <h3>কুরআনের শব্দাবলি — লেভেল ২</h3>
+                    <p>জোবায়ের আল মাহমুদ • ৯০০ শব্দে আল কুরআনের ৭,৫০০ শব্দ।</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full-Screen Continuous Scroll PDF Reader -->
+          <div id="books-reader-view" class="reader-view hidden">
+            <div id="pdf-viewport" class="pdf-viewport">
+              <div id="pdf-pages-container" class="pdf-pages-container"></div>
+              <div id="pdf-status-overlay" class="pdf-status-overlay">
+                <div id="pdf-status-text">Loading PDF...</div>
               </div>
             </div>
           </div>
@@ -136,42 +184,42 @@
         <!-- TAB 2: Public-Domain Quranic Vocabulary Flashcards -->
         <section id="panel-vocab" class="panel">
           <div class="vocab-layout">
-            <div class="filter-row">
+            <div class="filter-row ios-glass">
               <select id="vocab-cat-select" class="select-input"></select>
               <select id="vocab-lvl-select" class="select-input">
-                <option value="all">All Levels / সব লেভেল</option>
-                <option value="1">Level 1 / লেভেল ১</option>
-                <option value="2">Level 2 / লেভেল ২</option>
+                <option value="all">All Levels</option>
+                <option value="1">Level 1</option>
+                <option value="2">Level 2</option>
               </select>
-              <input id="vocab-search" class="search-input" type="search" placeholder="Search Arabic, Bangla, English..." />
-              <span id="vocab-counter" class="page-total">1 / 120</span>
+              <input id="vocab-search" class="search-input" type="search" placeholder="Search Arabic, English, Bangla..." />
+              <span id="vocab-counter" class="zoom-label">1 / 120</span>
             </div>
 
             <div class="flashcard-stage">
-              <div id="flashcard" class="flashcard" tabindex="0">
+              <div id="flashcard" class="flashcard ios-glass" tabindex="0">
                 <div class="card-meta-top">
                   <span id="card-category"></span>
                   <span id="card-freq"></span>
                 </div>
-                <div id="card-arabic" class="arabic-word">اللَّهُ</div>
-                <div id="card-pron" class="pronunciation">আল্লাহু • Allah</div>
+                <div id="card-arabic" class="arabic-word">هُوَ</div>
+                <div id="card-pron" class="pronunciation">Huwa • হুওয়া</div>
                 <div id="card-meaning-box" class="meaning-box hidden">
-                  <div id="card-bn" class="meaning-bn">আল্লাহ</div>
-                  <div id="card-en" class="meaning-en">Allah (God)</div>
+                  <div id="card-en" class="meaning-en">He</div>
+                  <div id="card-bn" class="meaning-bn">সে / তিনি (পুরুষ)</div>
                 </div>
-                <div id="card-hint" class="card-hint" data-i18n="tapToFlip">অর্থ দেখতে কার্ডে ক্লিক করুন</div>
+                <div id="card-hint" class="card-hint" data-i18n="tapToFlip">Tap card to reveal meaning</div>
               </div>
 
               <div class="flashcard-controls">
-                <button id="btn-card-prev" class="icon-btn">◀ <span data-i18n="prev">পূর্বের</span></button>
-                <button id="btn-card-flip" class="btn-primary" data-i18n="flipCard">অর্থ দেখুন / লুকান</button>
-                <button id="btn-card-next" class="icon-btn"><span data-i18n="next">পরের</span> ▶</button>
-                <button id="btn-card-random" class="icon-btn">🎲 <span data-i18n="random">এলোমেলো</span></button>
+                <button id="btn-card-prev" class="ios-pill-btn">◀ <span data-i18n="prev">Prev</span></button>
+                <button id="btn-card-flip" class="ios-pill-btn active" data-i18n="flipCard">Reveal / Hide</button>
+                <button id="btn-card-next" class="ios-pill-btn"><span data-i18n="next">Next</span> ▶</button>
+                <button id="btn-card-random" class="ios-pill-btn">🎲</button>
               </div>
 
               <div class="mastery-row">
-                <button id="btn-know-word" class="icon-btn">✅ <span data-i18n="knowIt">জানি</span> (<span id="know-count">0</span>)</button>
-                <button id="btn-practice-word" class="icon-btn">🔁 <span data-i18n="practiceMore">আবার দেখব</span> (<span id="practice-count">0</span>)</button>
+                <button id="btn-know-word" class="ios-pill-btn">✅ <span data-i18n="knowIt">Know It</span> (<span id="know-count">0</span>)</button>
+                <button id="btn-practice-word" class="ios-pill-btn">🔁 <span data-i18n="practiceMore">Practice</span> (<span id="practice-count">0</span>)</button>
               </div>
             </div>
           </div>
@@ -180,67 +228,227 @@
         <!-- TAB 3: Live Multiplayer Quiz -->
         <section id="panel-quiz" class="panel">
           <div class="quiz-layout">
-            <div class="quiz-main">
-              <!-- Setup Screen -->
+            <div class="quiz-main ios-glass">
               <div id="quiz-setup-view" class="quiz-setup">
-                <h2 data-i18n="quizTitle">লাইভ কুরআনিক শব্দভান্ডার কুইজ</h2>
-                <p id="quiz-setup-desc" class="page-total" data-i18n="quizDesc">
-                  রুমের সবাই একসাথে অংশ নিন — সঠিক ও দ্রুত উত্তরে বেশি পয়েন্ট!
+                <h2 data-i18n="quizTitle">Live Quranic Vocabulary Quiz</h2>
+                <p class="modal-label" data-i18n="quizDesc">
+                  Play together in real time — faster correct answers earn bonus points!
                 </p>
                 <div class="quiz-setup-grid">
                   <select id="quiz-cat-select" class="select-input"></select>
                   <select id="quiz-count-select" class="select-input">
-                    <option value="5">5 Questions / ৫টি প্রশ্ন</option>
-                    <option value="10" selected>10 Questions / ১০টি প্রশ্ন</option>
-                    <option value="15">15 Questions / ১৫টি প্রশ্ন</option>
+                    <option value="5">5 Questions</option>
+                    <option value="10" selected>10 Questions</option>
+                    <option value="15">15 Questions</option>
+                  </select>
+                  <select id="quiz-diff-select" class="select-input">
+                    <option value="easy">Easy (20s • Core)</option>
+                    <option value="medium" selected>Medium (15s • Standard)</option>
+                    <option value="hard">Hard (10s • All Levels)</option>
+                    <option value="extreme">Master (7s • Rapid Fire)</option>
                   </select>
                   <select id="quiz-mode-select" class="select-input">
-                    <option value="ar2mean">Arabic → Meaning (আরবি → অর্থ)</option>
-                    <option value="mean2ar">Meaning → Arabic (অর্থ → আরবি)</option>
+                    <option value="ar2mean">Arabic → Meaning</option>
+                    <option value="mean2ar">Meaning → Arabic</option>
+                    <option value="mixed">Mixed Challenge</option>
                   </select>
                 </div>
-                <button id="btn-start-quiz" class="btn-primary" data-i18n="startQuiz">কুইজ শুরু করুন</button>
-                <div id="quiz-guest-wait" class="page-total" style="display:none;" data-i18n="waitHostQuiz">
-                  হোস্ট কুইজ শুরু করলে এখানে প্রশ্ন দেখা যাবে...
+                <button id="btn-start-quiz" class="ios-pill-btn active" style="padding:10px 22px;" data-i18n="startQuiz">Start Room Quiz</button>
+                <div id="quiz-guest-wait" class="modal-label" style="display:none;" data-i18n="waitHostQuiz">
+                  Waiting for the Host to start the quiz...
                 </div>
               </div>
 
-              <!-- Active Question Screen -->
               <div id="quiz-play-view" style="display:none; flex-direction:column; gap:14px;">
                 <div class="quiz-header">
-                  <span id="quiz-progress" class="page-total">Q 1 / 10</span>
+                  <span id="quiz-progress" class="zoom-label">Q 1 / 10</span>
                   <span id="quiz-timer" class="timer-badge">15s</span>
-                  <button id="btn-end-quiz" class="icon-btn" style="display:none;" data-i18n="endQuiz">শেষ করুন</button>
+                  <button id="btn-end-quiz" class="ios-pill-btn" style="display:none;" data-i18n="endQuiz">End Quiz</button>
                 </div>
 
                 <div class="quiz-prompt-card">
-                  <div id="quiz-prompt-sub" class="page-total"></div>
+                  <div id="quiz-prompt-sub" class="modal-label" style="margin-bottom:6px;"></div>
                   <div id="quiz-prompt-main" class="arabic-word" style="font-size:46px;"></div>
                 </div>
 
                 <div id="quiz-options" class="quiz-options"></div>
 
                 <div id="quiz-reveal-bar" style="display:none; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-                  <div id="quiz-reveal-text" style="font-size:14px; color:#a7f3d0; font-weight:600;"></div>
-                  <button id="btn-quiz-next" class="btn-primary" style="display:none;" data-i18n="nextQuestion">পরবর্তী প্রশ্ন ▶</button>
+                  <div id="quiz-reveal-text" style="font-size:14px; color:var(--emerald); font-weight:600;"></div>
+                  <button id="btn-quiz-next" class="ios-pill-btn active" style="display:none;" data-i18n="nextQuestion">Next ▶</button>
                 </div>
               </div>
 
-              <!-- Final Summary Screen -->
               <div id="quiz-finish-view" class="quiz-setup" style="display:none;">
-                <h2>🎉 <span data-i18n="quizFinished">কুইজ সম্পন্ন হয়েছে!</span></h2>
-                <p id="quiz-winner-text" style="font-size:15px; color:var(--gold); font-weight:600;"></p>
-                <button id="btn-quiz-restart" class="btn-primary" data-i18n="playAgain">আবার খেলুন</button>
+                <h2>🎉 <span data-i18n="quizFinished">Quiz Complete!</span></h2>
+                <p id="quiz-winner-text" style="font-size:15px; color:var(--gold); font-weight:700;"></p>
+                <button id="btn-quiz-restart" class="ios-pill-btn active" data-i18n="playAgain">Play Again</button>
               </div>
             </div>
 
-            <aside class="quiz-scoreboard">
-              <div class="sidebar-section-title">🏅 <span data-i18n="scoreboard">রুম স্কোরবোর্ড</span></div>
+            <aside class="quiz-scoreboard ios-glass">
+              <div class="modal-label">🏅 <span data-i18n="scoreboard">Room Scoreboard</span></div>
               <div id="scoreboard-list" style="display:flex; flex-direction:column; gap:6px;"></div>
             </aside>
           </div>
         </section>
       </main>
+
+      <!-- Floating Centered Rounded iOS 27 Liquid Glass Footer (Reader Mode) -->
+      <footer id="bottomFooterWrap" style="display:none;">
+        <div id="bottomFooterPill" class="ios-glass">
+          <button id="btn-back-library" class="ios-pill-btn" title="Back to Library">← <span data-i18n="libraryBtn">Books</span></button>
+          <button id="btn-open-books" class="ios-pill-btn gold-active" title="Switch Book">
+            📚 <span id="footer-book-label">Level 1</span>
+          </button>
+
+          <div class="footer-divider"></div>
+
+          <div class="page-jump-wrap" title="Jump to page">
+            <input id="page-input" class="page-input" type="number" min="1" value="1" />
+            <span id="page-total">/ 1</span>
+          </div>
+
+          <div class="footer-divider"></div>
+
+          <button id="btn-zoom-out" class="ios-pill-btn" title="Zoom Out">−</button>
+          <span id="zoom-label" class="zoom-label">100%</span>
+          <button id="btn-zoom-in" class="ios-pill-btn" title="Zoom In">+</button>
+          <button id="btn-fit-width" class="ios-pill-btn" data-i18n="fitWidth">Fit</button>
+
+          <div class="footer-divider"></div>
+
+          <button id="btn-pointer" class="ios-pill-btn" title="Live Laser Pointer">🔴</button>
+          <button id="btn-follow-host" class="ios-pill-btn active" title="Follow Host">🔗 <span data-i18n="followingHost">Sync</span></button>
+          <button id="btn-open-bookmarks" class="ios-pill-btn" title="Bookmarks">🔖</button>
+          <button id="btn-toggle-reactions" class="ios-pill-btn" title="Quick Reactions">✋</button>
+        </div>
+      </footer>
+
+      <!-- Floating Reactions Glass Popover -->
+      <div id="reactions-popover" class="reactions-popover ios-glass-strong">
+        <button class="ios-pill-btn react-btn" data-react="✋">✋</button>
+        <button class="ios-pill-btn react-btn" data-react="✅">✅</button>
+        <button class="ios-pill-btn react-btn" data-react="❓">❓</button>
+        <button class="ios-pill-btn react-btn" data-react="👏">👏</button>
+      </div>
+    </div>
+
+    <!-- iOS 27 Glass Pop-up: Welcome Screen on First Open -->
+    <div id="modal-welcome" class="glass-modal-backdrop open" role="dialog" aria-modal="true">
+      <div class="glass-modal-card ios-glass-strong" style="text-align:center;">
+        <div class="modal-label" style="color:var(--gold);">Free4Talk Group Study</div>
+        <h2 style="font-size:20px; font-weight:700;">Welcome to Words of Quran</h2>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.5;">
+          <strong>Words of Quran (কুরআনের শব্দাবলি) — Level 1 &amp; Level 2</strong><br />
+          Read together in English, Arabic, or Bengali with continuous scrolling, flashcards, and multiplayer quizzes.
+        </p>
+        <div class="welcome-covers">
+          <img src="./assets/book-1.png" alt="Words of Quran Level 1" />
+          <img src="./assets/book-2.png" alt="Words of Quran Level 2" />
+        </div>
+        <button id="btn-welcome-enter" class="ios-pill-btn active" style="padding:10px 24px; font-size:14px; justify-content:center;">
+          Thank You — Open Books
+        </button>
+      </div>
+    </div>
+
+    <!-- iOS 27 Glass Pop-up: Language & Settings -->
+    <div id="modal-settings" class="glass-modal-backdrop" role="dialog" aria-modal="true">
+      <div class="glass-modal-card ios-glass-strong">
+        <div class="modal-header">
+          <div class="modal-title">⚙ <span data-i18n="settingsTitle">Settings &amp; Language</span></div>
+          <button class="ios-pill-btn modal-close" data-close="modal-settings">✕</button>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-label" data-i18n="pdfLangLabel">Language (App &amp; PDF Book)</div>
+          <div class="pill-grid-3">
+            <button class="ios-pill-btn lang-pill active" data-pdf-lang="en">English</button>
+            <button class="ios-pill-btn lang-pill" data-pdf-lang="bn">বাংলা</button>
+            <button class="ios-pill-btn lang-pill" data-pdf-lang="ar">العربية</button>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-label" data-i18n="themeLabel">Appearance</div>
+          <div class="pill-grid-2">
+            <button class="ios-pill-btn theme-pill active" data-theme-val="dark">🌙 Dark</button>
+            <button class="ios-pill-btn theme-pill" data-theme-val="light">☀️ Light</button>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-label" data-i18n="paperLabel">PDF Paper Filter</div>
+          <div class="pill-grid-4">
+            <button class="ios-pill-btn paper-pill active" data-paper-val="paper">Paper</button>
+            <button class="ios-pill-btn paper-pill" data-paper-val="sepia">Sepia</button>
+            <button class="ios-pill-btn paper-pill" data-paper-val="quiet">Quiet</button>
+            <button class="ios-pill-btn paper-pill" data-paper-val="dark">Dark</button>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-label" data-i18n="soundLabel">Sound Effects</div>
+          <button id="btn-mute" class="ios-pill-btn">🔊 Sound On</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- iOS 27 Glass Pop-up: Book Switcher -->
+    <div id="modal-books" class="glass-modal-backdrop" role="dialog" aria-modal="true">
+      <div class="glass-modal-card ios-glass-strong">
+        <div class="modal-header">
+          <div class="modal-title">📚 <span data-i18n="selectBook">Select Book</span></div>
+          <button class="ios-pill-btn modal-close" data-close="modal-books">✕</button>
+        </div>
+
+        <button class="book-card active" data-book="level1">
+          <img src="./assets/book-1.png" alt="Level 1 Cover" class="book-thumb" />
+          <div class="book-meta">
+            <span class="book-badge">Book 1 • Level 1</span>
+            <h4 data-i18n="book1Title">Words of Quran — Level 1</h4>
+            <p data-i18n="book1Desc">Jobayer Al Mahmud • 600 core words</p>
+          </div>
+        </button>
+
+        <button class="book-card" data-book="level2">
+          <img src="./assets/book-2.png" alt="Level 2 Cover" class="book-thumb" />
+          <div class="book-meta">
+            <span class="book-badge">Book 2 • Level 2</span>
+            <h4 data-i18n="book2Title">Words of Quran — Level 2</h4>
+            <p data-i18n="book2Desc">Jobayer Al Mahmud • 900 advanced words</p>
+          </div>
+        </button>
+
+        <label class="local-pdf-label">
+          📂 <span data-i18n="loadLocalPdf">Open Local PDF</span>
+          <input id="local-pdf-input" type="file" accept="application/pdf" hidden />
+        </label>
+      </div>
+    </div>
+
+    <!-- iOS 27 Glass Pop-up: Shared Bookmarks -->
+    <div id="modal-bookmarks" class="glass-modal-backdrop" role="dialog" aria-modal="true">
+      <div class="glass-modal-card ios-glass-strong">
+        <div class="modal-header">
+          <div class="modal-title">🔖 <span data-i18n="bookmarks">Shared Bookmarks</span></div>
+          <button class="ios-pill-btn modal-close" data-close="modal-bookmarks">✕</button>
+        </div>
+        <button id="btn-bookmark" class="ios-pill-btn active">＋ <span data-i18n="addBookmark">Bookmark Current Page</span></button>
+        <div id="bookmarks-list" class="bookmarks-list"></div>
+      </div>
+    </div>
+
+    <!-- iOS 27 Glass Pop-up: Room Participants -->
+    <div id="modal-participants" class="glass-modal-backdrop" role="dialog" aria-modal="true">
+      <div class="glass-modal-card ios-glass-strong">
+        <div class="modal-header">
+          <div class="modal-title">👥 <span data-i18n="roomMembers">Room Participants</span> (<span id="role-pill">Host</span>)</div>
+          <button class="ios-pill-btn modal-close" data-close="modal-participants">✕</button>
+        </div>
+        <div id="participants-list" class="participants-modal-list"></div>
+      </div>
     </div>
 
     <div id="toast-container" class="toast-container"></div>

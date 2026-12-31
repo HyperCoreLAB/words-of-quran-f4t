@@ -1,13 +1,11 @@
 /**
- * Quranic Vocabulary & Synchronized Study App for Free4Talk
- * Features:
- * 1. Host-synchronized PDF Book Viewer (PDF.js) with Book 1 & Book 2 covers + local PDF fallback
- *    - Live UDP laser pointer overlay
- *    - Shared TCP bookmarks & classroom study reactions
- *    - Follow-host sync / free browse toggle
- * 2. Host-synchronized Public-Domain Quranic Vocabulary Flashcards (120 words, Arabic + Bangla + English)
- *    - Live room mastery voting (Know It / Practice More)
- * 3. Live Multiplayer Room Quiz with real-time Free4Talk profile iframe scoreboard
+ * Words of Quran (কুরআনের শব্দাবলি) — iOS 27 Liquid Glass Free4Talk External App
+ * - English default language; 3 separate PDF editions (English, Arabic, Bengali) for Level 1 & Level 2
+ * - Welcome Glass Pop-up -> Books Library Shelf -> Full-Screen Continuous Vertical Scroll PDF Reader
+ * - Floating centered rounded Glass Header & Footer with scroll-triggered auto-hide HUD
+ * - Always-visible circular iOS 27 Back button in Reader mode
+ * - Right-side Header Language & Settings Glass Pop-up (Language, Dark/Light, Paper Filter, Sound)
+ * - Synced Flashcards + Multi-difficulty Live Multiplayer Quiz (Easy / Medium / Hard / Master)
  */
 (function () {
   'use strict';
@@ -23,35 +21,96 @@
     level1: {
       id: 'level1',
       urls: {
-        bn: './books/level-1.pdf',
         en: './books/level-1-en.pdf',
         ar: './books/level-1-ar.pdf',
+        bn: './books/level-1.pdf',
       },
-      bn: 'কুরআনের শব্দাবলি — লেভেল ১',
       en: 'Words of Quran — Level 1',
       ar: 'كلمات القرآن — المستوى ١',
+      bn: 'কুরআনের শব্দাবলি — লেভেল ১',
+      shortEn: 'Level 1',
+      shortAr: 'المستوى ١',
+      shortBn: 'লেভেল ১',
     },
     level2: {
       id: 'level2',
       urls: {
-        bn: './books/level-2.pdf',
         en: './books/level-2-en.pdf',
         ar: './books/level-2-ar.pdf',
+        bn: './books/level-2.pdf',
       },
-      bn: 'কুরআনের শব্দাবলি — লেভেল ২',
       en: 'Words of Quran — Level 2',
       ar: 'كلمات القرآن — المستوى ٢',
+      bn: 'কুরআনের শব্দাবলি — লেভেল ২',
+      shortEn: 'Level 2',
+      shortAr: 'المستوى ٢',
+      shortBn: 'লেভেল ২',
     },
   };
 
+  const DIFFICULTIES = {
+    easy: { time: 20, levelFilter: 1, basePts: 80, speedMult: 3 },
+    medium: { time: 15, levelFilter: null, basePts: 100, speedMult: 4 },
+    hard: { time: 10, levelFilter: null, basePts: 130, speedMult: 6 },
+    extreme: { time: 7, levelFilter: null, basePts: 160, speedMult: 10 },
+  };
+
   const I18N = {
+    en: {
+      appTitle: 'Words of Quran',
+      tabBooks: 'Books',
+      tabVocab: 'Flashcards',
+      tabQuiz: 'Quiz',
+      libraryHeroTitle: 'Words of Quran — Library',
+      libraryHeroSub: 'Choose a book thumbnail to open the full-screen synced PDF reader, or jump straight into the Quiz.',
+      libraryBtn: 'Books',
+      selectBook: 'Select Book',
+      book1Title: 'Words of Quran — Level 1',
+      book1Desc: 'Jobayer Al Mahmud • 600 core words',
+      book2Title: 'Words of Quran — Level 2',
+      book2Desc: 'Jobayer Al Mahmud • 900 advanced words',
+      loadLocalPdf: 'Open Local PDF',
+      bookmarks: 'Shared Bookmarks',
+      addBookmark: 'Bookmark Current Page',
+      roomMembers: 'Room Participants',
+      settingsTitle: 'Settings & Language',
+      pdfLangLabel: 'Language (App & PDF Book)',
+      themeLabel: 'Appearance',
+      paperLabel: 'PDF Paper Filter',
+      soundLabel: 'Sound Effects',
+      prev: 'Prev',
+      next: 'Next',
+      fitWidth: 'Fit',
+      followingHost: 'Sync',
+      freeBrowse: 'Free',
+      tapToFlip: 'Tap card to reveal meaning',
+      flipCard: 'Reveal / Hide',
+      knowIt: 'Know It',
+      practiceMore: 'Practice',
+      quizTitle: 'Live Quranic Vocabulary Quiz',
+      quizDesc: 'Play together in real time — faster correct answers earn bonus points!',
+      startQuiz: 'Start Room Quiz',
+      waitHostQuiz: 'Waiting for the Host to start the quiz...',
+      endQuiz: 'End Quiz',
+      nextQuestion: 'Next ▶',
+      quizFinished: 'Quiz Complete!',
+      playAgain: 'Play Again',
+      scoreboard: 'Room Scoreboard',
+      hostLabel: 'Host',
+      actingHostLabel: 'Acting Host',
+      guestLabel: 'Guest',
+      noBookmarks: 'No bookmarks yet',
+      loadingPdf: 'Loading PDF...',
+      pdfMissing: 'PDF not found. Use "Open Local PDF" or switch to Flashcards / Quiz.',
+    },
     bn: {
       appTitle: 'কুরআনের শব্দাবলি',
-      appSub: 'জোবায়ের আল মাহমুদ • Free4Talk স্টাডি রুম',
-      tabBooks: 'বই (PDF)',
+      tabBooks: 'বই',
       tabVocab: 'ফ্ল্যাশকার্ড',
-      tabQuiz: 'লাইভ কুইজ',
-      pdfLangLabel: 'বইয়ের ভাষা (PDF)',
+      tabQuiz: 'কুইজ',
+      libraryHeroTitle: 'কুরআনের শব্দাবলি — লাইব্রেরি',
+      libraryHeroSub: 'যেকোনো বইয়ে ক্লিক করে ফুল-স্ক্রিন সিঙ্কড PDF পড়ুন অথবা লাইভ কুইজ খেলুন।',
+      libraryBtn: 'বইসমূহ',
       selectBook: 'বই নির্বাচন করুন',
       book1Title: 'কুরআনের শব্দাবলি — লেভেল ১',
       book1Desc: 'জোবায়ের আল মাহমুদ • ৬০০ শব্দে ৬০,০৫৬ শব্দ',
@@ -59,16 +118,20 @@
       book2Desc: 'জোবায়ের আল মাহমুদ • ৯০০ শব্দে ৭,৫০০ শব্দ',
       loadLocalPdf: 'নিজের PDF খুলুন',
       bookmarks: 'শেয়ার্ড বুকমার্ক',
-      pageLabel: 'পৃষ্ঠা',
+      addBookmark: 'বর্তমান পৃষ্ঠা বুকমার্ক করুন',
+      roomMembers: 'রুমের সদস্যবৃন্দ',
+      settingsTitle: 'সেটিংস ও ভাষা',
+      pdfLangLabel: 'ভাষা (অ্যাপ ও PDF বই)',
+      themeLabel: 'থিম',
+      paperLabel: 'PDF পেপার ফিল্টার',
+      soundLabel: 'সাউন্ড',
       prev: 'পূর্বের',
       next: 'পরের',
       fitWidth: 'ফিট',
-      pointer: 'পয়েন্টার',
-      followingHost: 'হোস্ট সিঙ্ক',
-      freeBrowse: 'ফ্রি ব্রাউজ',
+      followingHost: 'সিঙ্ক',
+      freeBrowse: 'ফ্রি',
       tapToFlip: 'অর্থ দেখতে কার্ডে ক্লিক করুন',
       flipCard: 'অর্থ দেখুন / লুকান',
-      random: 'এলোমেলো',
       knowIt: 'জানি',
       practiceMore: 'আবার দেখব',
       quizTitle: 'লাইভ কুরআনিক শব্দভান্ডার কুইজ',
@@ -76,7 +139,7 @@
       startQuiz: 'কুইজ শুরু করুন',
       waitHostQuiz: 'হোস্ট কুইজ শুরু করলে এখানে প্রশ্ন দেখা যাবে...',
       endQuiz: 'শেষ করুন',
-      nextQuestion: 'পরবর্তী প্রশ্ন ▶',
+      nextQuestion: 'পরবর্তী ▶',
       quizFinished: 'কুইজ সম্পন্ন হয়েছে!',
       playAgain: 'আবার খেলুন',
       scoreboard: 'রুম স্কোরবোর্ড',
@@ -85,64 +148,70 @@
       guestLabel: 'অংশগ্রহণকারী',
       noBookmarks: 'কোনো বুকমার্ক নেই',
       loadingPdf: 'PDF লোড হচ্ছে...',
-      pdfMissing: 'PDF ফাইল পাওয়া যায়নি। "নিজের PDF খুলুন" থেকে ফাইল নির্বাচন করুন অথবা ফ্ল্যাশকার্ড/কুইজ ব্যবহার করুন।',
+      pdfMissing: 'PDF পাওয়া যায়নি। "নিজের PDF খুলুন" বা ফ্ল্যাশকার্ড/কুইজ ব্যবহার করুন।',
     },
-    en: {
-      appTitle: 'Words of Quran',
-      appSub: 'Jobayer Al Mahmud • Free4Talk Study Room',
-      tabBooks: 'Books (PDF)',
-      tabVocab: 'Flashcards',
-      tabQuiz: 'Live Quiz',
-      pdfLangLabel: 'PDF Language',
-      selectBook: 'Select Book',
-      book1Title: 'Words of Quran — Level 1',
-      book1Desc: 'Jobayer Al Mahmud • 600 core words (60,056 occurrences)',
-      book2Title: 'Words of Quran — Level 2',
-      book2Desc: 'Jobayer Al Mahmud • 900 words (7,500 occurrences)',
-      loadLocalPdf: 'Open Local PDF',
-      bookmarks: 'Shared Bookmarks',
-      pageLabel: 'Page',
-      prev: 'Prev',
-      next: 'Next',
-      fitWidth: 'Fit',
-      pointer: 'Pointer',
-      followingHost: 'Host Sync',
-      freeBrowse: 'Free Browse',
-      tapToFlip: 'Click card to reveal meaning',
-      flipCard: 'Reveal / Hide Meaning',
-      random: 'Random',
-      knowIt: 'Know It',
-      practiceMore: 'Practice',
-      quizTitle: 'Live Quranic Vocabulary Quiz',
-      quizDesc: 'Play together in real time — faster correct answers earn bonus points!',
-      startQuiz: 'Start Room Quiz',
-      waitHostQuiz: 'Waiting for the Host to start the quiz...',
-      endQuiz: 'End Quiz',
-      nextQuestion: 'Next Question ▶',
-      quizFinished: 'Quiz Complete!',
-      playAgain: 'Play Again',
-      scoreboard: 'Room Scoreboard',
-      hostLabel: 'Host',
-      actingHostLabel: 'Acting Host',
-      guestLabel: 'Participant',
-      noBookmarks: 'No bookmarks yet',
-      loadingPdf: 'Loading PDF...',
-      pdfMissing: 'PDF file not found. Use "Open Local PDF" or switch to Flashcards / Live Quiz.',
+    ar: {
+      appTitle: 'كلمات القرآن',
+      tabBooks: 'الكتب',
+      tabVocab: 'البطاقات',
+      tabQuiz: 'الاختبار',
+      libraryHeroTitle: 'مكتبة كلمات القرآن',
+      libraryHeroSub: 'اختر غلاف الكتاب لفتح قارئ PDF بملء الشاشة، أو ابدأ الاختبار الجماعي مباشرة.',
+      libraryBtn: 'الكتب',
+      selectBook: 'اختر الكتاب',
+      book1Title: 'كلمات القرآن — المستوى الأول',
+      book1Desc: 'المفردات القرآنية الأساسية الأكثر تكراراً',
+      book2Title: 'كلمات القرآن — المستوى الثاني',
+      book2Desc: 'المفردات القرآنية المتقدمة والشائعة',
+      loadLocalPdf: 'فتح ملف PDF محلي',
+      bookmarks: 'الإشارات المرجعية',
+      addBookmark: 'حفظ الصفحة الحالية',
+      roomMembers: 'المشاركون في الغرفة',
+      settingsTitle: 'الإعدادات واللغة',
+      pdfLangLabel: 'اللغة (التطبيق وكتاب PDF)',
+      themeLabel: 'المظهر',
+      paperLabel: 'لون صفحة PDF',
+      soundLabel: 'الأصوات',
+      prev: 'السابق',
+      next: 'التالي',
+      fitWidth: 'ملاءمة',
+      followingHost: 'مزامنة',
+      freeBrowse: 'تصفح حر',
+      tapToFlip: 'اضغط على البطاقة لإظهار المعنى',
+      flipCard: 'إظهار / إخفاء',
+      knowIt: 'أعرفها',
+      practiceMore: 'مراجعة',
+      quizTitle: 'اختبار مفردات القرآن المباشر',
+      quizDesc: 'تنافسوا معاً في الوقت الفعلي — الإجابات الأسرع تمنح نقاطاً أعلى!',
+      startQuiz: 'بدء الاختبار',
+      waitHostQuiz: 'بانتظار المضيف لبدء الاختبار...',
+      endQuiz: 'إنهاء',
+      nextQuestion: 'التالي ▶',
+      quizFinished: 'انتهى الاختبار!',
+      playAgain: 'العب مجدداً',
+      scoreboard: 'لوحة النقاط',
+      hostLabel: 'المضيف',
+      actingHostLabel: 'المضيف البديل',
+      guestLabel: 'مشارك',
+      noBookmarks: 'لا توجد إشارات مرجعية بعد',
+      loadingPdf: 'جاري تحميل PDF...',
+      pdfMissing: 'تعذر تحميل الملف. جرّب فتح ملف PDF محلي أو استخدم البطاقات والاختبار.',
     },
   };
 
   const bridge = new window.Free4TalkBridge();
   const sound = new window.SoundManager();
 
-  // Application State
+  // Application State (English Default)
   const state = {
-    lang: 'bn',
+    lang: 'en',
+    pdfLang: 'en', // 'en' | 'ar' | 'bn'
     activeTab: 'books',
+    inReader: false,
     knownParticipants: new Set(),
 
     // Book / PDF state (continuous vertical scroll)
     bookId: 'level1',
-    pdfLang: 'bn', // 'bn' | 'en' | 'ar'
     hostBookId: 'level1',
     pageNum: 1,
     hostPageNum: 1,
@@ -152,7 +221,7 @@
     fitWidth: true,
     followHost: true,
     pointerEnabled: false,
-    bookmarks: [], // [{ bookId, page }]
+    bookmarks: [],
     pdfDocCache: {},
     currentPdfDoc: null,
     pageObserver: null,
@@ -161,6 +230,7 @@
     basePageWidth: 414,
     basePageHeight: 630,
     isProgrammaticScroll: false,
+    lastScrollTop: 0,
     lastScrollSentAt: 0,
     scrollSettleTimer: null,
     lastLaserSentAt: 0,
@@ -173,24 +243,24 @@
     vocabFiltered: [...window.VOCAB_WORDS],
     vocabIndex: 0,
     vocabFlipped: false,
-    vocabVotes: {}, // { [participantId]: 'know' | 'practice' }
+    vocabVotes: {},
 
     // Quiz state
     quiz: {
       active: false,
       finished: false,
-      questions: [], // [{ wordId, mode, prompt, sub, options: [{ id, label, isArabic }], answerId }]
+      difficulty: 'medium',
+      questions: [],
       currentIndex: 0,
       timeLeft: 15,
       revealed: false,
       myAnswerId: null,
-      answersByPlayer: {}, // { [pid]: { optionId, correct, points } }
-      scores: {}, // { [pid]: { pts, streak } }
+      answersByPlayer: {},
+      scores: {},
       timerInterval: null,
     },
   };
 
-  // DOM helpers
   const $ = (id) => document.getElementById(id);
 
   function t(key) {
@@ -198,10 +268,14 @@
   }
 
   function applyI18n() {
+    document.documentElement.lang = state.lang;
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
       el.textContent = t(key);
     });
+    const badgeMap = { en: 'EN', bn: 'বাংলা', ar: 'عربي' };
+    $('header-lang-badge').textContent = badgeMap[state.pdfLang] || 'EN';
+    updateFooterBookLabel();
     updateRoleUI();
     updateFollowButtonUI();
     renderBookmarks();
@@ -209,29 +283,64 @@
     renderFlashcard();
   }
 
+  function updateFooterBookLabel() {
+    const b = BOOKS[state.bookId];
+    if (!b) {
+      $('footer-book-label').textContent = 'Local PDF';
+      return;
+    }
+    if (state.lang === 'bn') $('footer-book-label').textContent = b.shortBn;
+    else if (state.lang === 'ar') $('footer-book-label').textContent = b.shortAr;
+    else $('footer-book-label').textContent = b.shortEn;
+  }
+
+  // ========================
+  // GLASS MODALS
+  // ========================
+  function openModal(id) {
+    closeAllModals();
+    const el = $(id);
+    if (el) el.classList.add('open');
+  }
+
+  function closeModal(id) {
+    const el = $(id);
+    if (el) el.classList.remove('open');
+  }
+
+  function closeAllModals() {
+    document.querySelectorAll('.glass-modal-backdrop.open').forEach((m) => {
+      m.classList.remove('open');
+    });
+    $('reactions-popover').classList.remove('open');
+  }
+
   // ========================
   // ROLE & PARTICIPANTS UI
   // ========================
   function updateRoleUI() {
     const pill = $('role-pill');
+    const dot = $('role-dot');
     const isHost = bridge.isEffectiveHost();
+
+    $('participant-count').textContent = Math.max(1, bridge.participants.length);
+
     if (!bridge.isReady) {
       pill.textContent = 'Connecting...';
-      pill.className = 'role-pill guest';
+      dot.className = 'role-dot guest';
       return;
     }
     if (bridge.isOriginalOwner()) {
       pill.textContent = `👑 ${t('hostLabel')}`;
-      pill.className = 'role-pill';
+      dot.className = 'role-dot';
     } else if (isHost) {
       pill.textContent = `⭐ ${t('actingHostLabel')}`;
-      pill.className = 'role-pill';
+      dot.className = 'role-dot';
     } else {
       pill.textContent = `👤 ${t('guestLabel')}`;
-      pill.className = 'role-pill guest';
+      dot.className = 'role-dot guest';
     }
 
-    // Quiz setup controls: only effective host can start/advance quiz
     $('btn-start-quiz').style.display = isHost ? 'inline-flex' : 'none';
     $('quiz-guest-wait').style.display = isHost ? 'none' : 'block';
     $('btn-end-quiz').style.display = isHost && state.quiz.active ? 'inline-flex' : 'none';
@@ -239,20 +348,23 @@
       isHost && state.quiz.active && state.quiz.revealed ? 'inline-flex' : 'none';
     $('btn-quiz-restart').style.display = isHost ? 'inline-flex' : 'none';
 
-    // Pointer button only for host
     $('btn-pointer').style.display = isHost ? 'inline-flex' : 'none';
-    // Follow host button only for guests
     $('btn-follow-host').style.display = isHost ? 'none' : 'inline-flex';
   }
 
-  function renderParticipantsBar() {
+  function renderParticipantsList() {
     const container = $('participants-list');
     container.innerHTML = '';
     const hostId = bridge.getEffectiveHostId();
 
     bridge.participants.forEach((p) => {
-      const chip = document.createElement('div');
-      chip.className = 'participant-chip' + (p.id === hostId ? ' is-host' : '');
+      const row = document.createElement('div');
+      row.className = 'participant-row';
+
+      const left = document.createElement('div');
+      left.style.display = 'flex';
+      left.style.alignItems = 'center';
+      left.style.gap = '8px';
 
       const avatarBox = document.createElement('div');
       avatarBox.className = 'avatar-box';
@@ -260,8 +372,8 @@
         bridge.createProfileElement(
           'avatar',
           p.id,
-          { width: '22px', height: '22px' },
-          { width: '22px', height: '22px' }
+          { width: '24px', height: '24px' },
+          { width: '24px', height: '24px' }
         )
       );
 
@@ -272,32 +384,33 @@
           'name',
           p.id,
           {
-            fontSize: '12px',
-            color: '#f3f7f5',
+            fontSize: '13px',
+            color: document.documentElement.dataset.theme === 'light' ? '#0f172a' : '#f1f5f9',
             whiteSpace: 'nowrap',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
           },
-          { width: '96px', height: '18px' }
+          { width: '140px', height: '18px' }
         )
       );
 
-      chip.appendChild(avatarBox);
-      chip.appendChild(nameBox);
-      if (p.id === hostId) {
-        const crown = document.createElement('span');
-        crown.textContent = '👑';
-        crown.style.fontSize = '11px';
-        chip.appendChild(crown);
-      }
-      container.appendChild(chip);
+      left.appendChild(avatarBox);
+      left.appendChild(nameBox);
+      row.appendChild(left);
+
+      const badge = document.createElement('span');
+      badge.className = 'shelf-tag' + (p.id === hostId ? ' gold' : '');
+      badge.textContent = p.id === hostId ? `👑 ${t('hostLabel')}` : t('guestLabel');
+      row.appendChild(badge);
+
+      container.appendChild(row);
     });
   }
 
   function showToast(text, senderId = null) {
     const container = $('toast-container');
     const item = document.createElement('div');
-    item.className = 'toast-item';
+    item.className = 'toast-item ios-glass-strong';
 
     if (senderId) {
       const avatarBox = document.createElement('div');
@@ -316,7 +429,7 @@
         bridge.createProfileElement(
           'name',
           senderId,
-          { fontSize: '12px', fontWeight: 'bold', color: '#e5b75a', whiteSpace: 'nowrap' },
+          { fontSize: '12px', fontWeight: 'bold', color: '#e6be6a', whiteSpace: 'nowrap' },
           { width: '80px', height: '18px' }
         )
       );
@@ -333,15 +446,26 @@
       item.style.opacity = '0';
       item.style.transition = 'opacity 0.25s ease';
       setTimeout(() => item.remove(), 260);
-    }, 3200);
+    }, 3000);
   }
 
   // ========================
-  // TABS
+  // TABS & READER VIEW STATE
   // ========================
+  function setReaderMode(enabled) {
+    state.inReader = Boolean(enabled);
+    document.body.classList.toggle('in-reader', state.inReader && state.activeTab === 'books');
+    document.body.classList.remove('hud-hidden');
+    $('books-library-view').classList.toggle('hidden', state.inReader);
+    $('books-reader-view').classList.toggle('hidden', !state.inReader);
+    $('bottomFooterWrap').style.display =
+      state.inReader && state.activeTab === 'books' ? 'flex' : 'none';
+  }
+
   function switchTab(tab, fromNetwork = false) {
     if (!['books', 'vocab', 'quiz'].includes(tab)) return;
     state.activeTab = tab;
+    document.body.classList.remove('hud-hidden');
 
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === tab);
@@ -350,8 +474,12 @@
       panel.classList.toggle('active', panel.id === `panel-${tab}`);
     });
 
-    if (tab === 'books' && state.currentPdfDoc) {
-      rebuildPdfPages(state.pageNum);
+    document.body.classList.toggle('in-reader', state.inReader && tab === 'books');
+    $('bottomFooterWrap').style.display =
+      state.inReader && tab === 'books' ? 'flex' : 'none';
+
+    if (tab === 'books' && state.inReader && state.currentPdfDoc) {
+      rebuildPdfPages(state.pageNum, getScrollRatio());
     }
 
     if (!fromNetwork && bridge.isEffectiveHost()) {
@@ -360,7 +488,7 @@
   }
 
   // ========================
-  // PDF BOOK VIEWER
+  // FULL-SCREEN SCROLL PDF READER
   // ========================
   function setPdfOverlay(visible, text = '') {
     const overlay = $('pdf-status-overlay');
@@ -379,7 +507,7 @@
       btn.innerHTML = `🔗 <span>${t('followingHost')}</span>`;
     } else {
       btn.classList.remove('active');
-      btn.innerHTML = `🔓 <span>${t('freeBrowse')} (P.${state.hostPageNum})</span>`;
+      btn.innerHTML = `🔓 <span>${t('freeBrowse')} P.${state.hostPageNum}</span>`;
     }
   }
 
@@ -387,12 +515,14 @@
     document.querySelectorAll('.book-card').forEach((c) => {
       c.classList.toggle('active', c.dataset.book === state.bookId);
     });
+    updateFooterBookLabel();
   }
 
   async function loadBook(bookId, targetPage = 1, fromNetwork = false, targetScrollRatio = null) {
     const book = BOOKS[bookId];
     if (!book) return;
 
+    setReaderMode(true);
     state.bookId = bookId;
     if (bridge.isEffectiveHost() || fromNetwork) {
       state.hostBookId = bookId;
@@ -410,11 +540,16 @@
 
     setPdfOverlay(true, t('loadingPdf'));
     try {
-      const pdfUrl = (book.urls && book.urls[state.pdfLang]) || book.urls.bn;
+      const pdfUrl = (book.urls && book.urls[state.pdfLang]) || book.urls.en;
       const cacheKey = `${bookId}:${state.pdfLang}`;
       let pdfDoc = state.pdfDocCache[cacheKey];
       if (!pdfDoc) {
-        const loadingTask = window.pdfjsLib.getDocument(pdfUrl);
+        const loadingTask = window.pdfjsLib.getDocument({
+          url: pdfUrl,
+          rangeChunkSize: 65536,
+          disableStream: false,
+          disableAutoFetch: false,
+        });
         pdfDoc = await loadingTask.promise;
         state.pdfDocCache[cacheKey] = pdfDoc;
       }
@@ -446,6 +581,8 @@
 
   async function loadLocalPdfFile(file) {
     if (!file || !window.pdfjsLib) return;
+    setReaderMode(true);
+    closeAllModals();
     setPdfOverlay(true, t('loadingPdf'));
     try {
       const arrayBuffer = await file.arrayBuffer();
@@ -476,7 +613,7 @@
     const viewportEl = $('pdf-viewport');
     let targetScale = state.scale;
     if (state.fitWidth) {
-      const availW = Math.max(240, viewportEl.clientWidth - 40);
+      const availW = Math.max(260, Math.min(viewportEl.clientWidth - 28, 900));
       targetScale = Math.min(2.2, Math.max(0.55, availW / state.basePageWidth));
       state.scale = targetScale;
     }
@@ -539,6 +676,13 @@
       state.pageObserver.observe(slot);
     });
 
+    // Immediately prioritize rendering the first visible pages for instant feel
+    const startP = Math.max(1, scrollToPageNum || 1);
+    for (let p = startP; p <= Math.min(state.totalPages, startP + 2); p++) {
+      const s = container.querySelector(`.pdf-page-slot[data-page="${p}"]`);
+      if (s) renderPdfPageSlot(p, s, scale);
+    }
+
     if (typeof scrollRatio === 'number') {
       applyScrollRatio(scrollRatio);
     } else if (scrollToPageNum > 1) {
@@ -556,7 +700,7 @@
     try {
       const page = await state.currentPdfDoc.getPage(pageNum);
       const viewport = page.getViewport({ scale });
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
       const canvas = document.createElement('canvas');
       canvas.width = Math.floor(viewport.width * dpr);
@@ -591,7 +735,7 @@
 
   function applyScrollRatio(ratio) {
     const vp = $('pdf-viewport');
-    const maxScroll = Math.max(0, vp.scrollHeight - vp.clientHeight);
+    const maxScroll = Math.max(1, vp.scrollHeight - vp.clientHeight);
     state.isProgrammaticScroll = true;
     vp.scrollTop = Math.round(Math.max(0, Math.min(1, ratio)) * maxScroll);
     setTimeout(() => {
@@ -623,7 +767,10 @@
     const slot = $('pdf-pages-container').querySelector(`.pdf-page-slot[data-page="${clamped}"]`);
     if (slot) {
       state.isProgrammaticScroll = true;
-      $('pdf-viewport').scrollTo({ top: Math.max(0, slot.offsetTop - 12), behavior: fromNetwork ? 'auto' : 'smooth' });
+      $('pdf-viewport').scrollTo({
+        top: Math.max(0, slot.offsetTop - 72),
+        behavior: fromNetwork ? 'auto' : 'smooth',
+      });
       setTimeout(() => {
         state.isProgrammaticScroll = false;
       }, 350);
@@ -657,7 +804,8 @@
     list.innerHTML = '';
     if (!state.bookmarks.length) {
       const empty = document.createElement('div');
-      empty.className = 'page-total';
+      empty.className = 'modal-label';
+      empty.style.textAlign = 'center';
       empty.textContent = t('noBookmarks');
       list.appendChild(empty);
       return;
@@ -665,12 +813,11 @@
     state.bookmarks.forEach((bm) => {
       const item = document.createElement('div');
       item.className = 'bookmark-item';
-      const title = BOOKS[bm.bookId]
-        ? (state.lang === 'bn' ? BOOKS[bm.bookId].bn : BOOKS[bm.bookId].en)
-        : bm.bookId;
+      const title = BOOKS[bm.bookId] ? BOOKS[bm.bookId][state.lang] || BOOKS[bm.bookId].en : bm.bookId;
       item.innerHTML = `<span>🔖 ${title}</span><strong>P.${bm.page}</strong>`;
       item.addEventListener('click', () => {
-        if (bm.bookId !== state.bookId) {
+        closeAllModals();
+        if (bm.bookId !== state.bookId || !state.inReader) {
           loadBook(bm.bookId, bm.page);
         } else {
           scrollToPage(bm.page);
@@ -689,9 +836,7 @@
       dot.id = 'laser-dot';
       dot.className = 'laser-dot';
     }
-    if (dot.parentElement !== slot) {
-      slot.appendChild(dot);
-    }
+    if (dot.parentElement !== slot) slot.appendChild(dot);
     dot.style.left = `${(nx * 100).toFixed(2)}%`;
     dot.style.top = `${(ny * 100).toFixed(2)}%`;
     dot.style.display = 'block';
@@ -715,7 +860,7 @@
       window.VOCAB_CATEGORIES.forEach((c) => {
         const opt = document.createElement('option');
         opt.value = c.id;
-        opt.textContent = state.lang === 'bn' ? `${c.bn} (${c.en})` : `${c.en} (${c.bn})`;
+        opt.textContent = state.lang === 'bn' ? `${c.bn} (${c.en})` : `${c.en}`;
         sel.appendChild(opt);
       });
     });
@@ -735,9 +880,7 @@
       }
       return true;
     });
-    if (!state.vocabFiltered.length) {
-      state.vocabFiltered = [window.VOCAB_WORDS[0]];
-    }
+    if (!state.vocabFiltered.length) state.vocabFiltered = [window.VOCAB_WORDS[0]];
     if (resetIndex) {
       state.vocabIndex = 0;
       state.vocabFlipped = false;
@@ -757,9 +900,9 @@
     $('card-category').textContent = `${catLabel} • L${word.lvl}`;
     $('card-freq').textContent = `~${word.freq}× in Quran`;
     $('card-arabic').textContent = word.ar;
-    $('card-pron').textContent = `${word.bnPron}  •  ${word.tr}`;
-    $('card-bn').textContent = word.bn;
+    $('card-pron').textContent = `${word.tr}  •  ${word.bnPron}`;
     $('card-en').textContent = word.en;
+    $('card-bn').textContent = word.bn;
 
     const meaningBox = $('card-meaning-box');
     const hint = $('card-hint');
@@ -795,7 +938,7 @@
   }
 
   // ========================
-  // MULTIPLAYER QUIZ
+  // MULTIPLAYER QUIZ (Easy / Medium / Hard / Master)
   // ========================
   function shuffle(arr) {
     const a = [...arr];
@@ -806,45 +949,51 @@
     return a;
   }
 
-  function buildQuizQuestions(catId, count, mode) {
-    let pool = window.VOCAB_WORDS.filter((w) => catId === 'all' || w.cat === catId);
+  function buildQuizQuestions(catId, count, mode, difficulty) {
+    const diffCfg = DIFFICULTIES[difficulty] || DIFFICULTIES.medium;
+    let pool = window.VOCAB_WORDS.filter((w) => {
+      if (catId !== 'all' && w.cat !== catId) return false;
+      if (diffCfg.levelFilter && w.lvl !== diffCfg.levelFilter) return false;
+      return true;
+    });
     if (pool.length < 4) pool = [...window.VOCAB_WORDS];
     const picked = shuffle(pool).slice(0, Math.min(count, pool.length));
 
-    return picked.map((target) => {
-      const distractors = shuffle(window.VOCAB_WORDS.filter((w) => w.id !== target.id)).slice(0, 3);
+    return picked.map((target, idx) => {
+      const qMode = mode === 'mixed' ? (idx % 2 === 0 ? 'ar2mean' : 'mean2ar') : mode;
+
+      // On Hard / Master, prefer distractors from the SAME category so choices are trickier
+      let sameCat = window.VOCAB_WORDS.filter((w) => w.id !== target.id && w.cat === target.cat);
+      let distractorPool =
+        (difficulty === 'hard' || difficulty === 'extreme') && sameCat.length >= 3
+          ? sameCat
+          : window.VOCAB_WORDS.filter((w) => w.id !== target.id);
+
+      const distractors = shuffle(distractorPool).slice(0, 3);
       const choices = shuffle([target, ...distractors]);
 
-      if (mode === 'mean2ar') {
+      if (qMode === 'mean2ar') {
         return {
           wordId: target.id,
-          mode,
-          prompt: `${target.bn} — ${target.en}`,
-          sub: state.lang === 'bn' ? 'সঠিক আরবি শব্দটি বেছে নিন' : 'Choose the matching Arabic word',
+          mode: qMode,
+          prompt: `${target.en} — ${target.bn}`,
+          sub: 'Choose the matching Arabic word',
           isArabicPrompt: false,
-          options: choices.map((c) => ({
-            id: c.id,
-            label: c.ar,
-            isArabic: true,
-          })),
+          options: choices.map((c) => ({ id: c.id, label: c.ar, isArabic: true })),
           answerId: target.id,
-          revealText: `${target.ar} (${target.bnPron}) = ${target.bn} / ${target.en}`,
+          revealText: `${target.ar} (${target.tr}) = ${target.en} / ${target.bn}`,
         };
       }
 
       return {
         wordId: target.id,
-        mode,
+        mode: qMode,
         prompt: target.ar,
-        sub: `${target.bnPron} • ${target.tr}`,
+        sub: difficulty === 'extreme' ? 'Rapid Fire!' : `${target.tr} • ${target.bnPron}`,
         isArabicPrompt: true,
-        options: choices.map((c) => ({
-          id: c.id,
-          label: `${c.bn} (${c.en})`,
-          isArabic: false,
-        })),
+        options: choices.map((c) => ({ id: c.id, label: `${c.en} (${c.bn})`, isArabic: false })),
         answerId: target.id,
-        revealText: `${target.ar} (${target.bnPron}) = ${target.bn} / ${target.en}`,
+        revealText: `${target.ar} (${target.tr}) = ${target.en} / ${target.bn}`,
       };
     });
   }
@@ -854,8 +1003,9 @@
     const catId = $('quiz-cat-select').value;
     const count = Number($('quiz-count-select').value) || 10;
     const mode = $('quiz-mode-select').value || 'ar2mean';
+    const difficulty = $('quiz-diff-select').value || 'medium';
 
-    const questions = buildQuizQuestions(catId, count, mode);
+    const questions = buildQuizQuestions(catId, count, mode, difficulty);
     const scores = {};
     bridge.participants.forEach((p) => {
       scores[p.id] = { pts: 0, streak: 0 };
@@ -863,12 +1013,14 @@
 
     state.quiz.active = true;
     state.quiz.finished = false;
+    state.quiz.difficulty = difficulty;
     state.quiz.questions = questions;
     state.quiz.currentIndex = 0;
     state.quiz.scores = scores;
 
     bridge.broadcastTcp({
       type: 'QUIZ_START',
+      difficulty,
       questions,
       scores,
     });
@@ -878,8 +1030,9 @@
 
   function startQuizRound(index) {
     const qz = state.quiz;
+    const diffCfg = DIFFICULTIES[qz.difficulty] || DIFFICULTIES.medium;
     qz.currentIndex = index;
-    qz.timeLeft = 15;
+    qz.timeLeft = diffCfg.time;
     qz.revealed = false;
     qz.myAnswerId = null;
     qz.answersByPlayer = {};
@@ -905,9 +1058,10 @@
     const q = qz.questions[qz.currentIndex];
     if (!q) return;
 
+    const diffCfg = DIFFICULTIES[qz.difficulty] || DIFFICULTIES.medium;
     qz.myAnswerId = optionId;
     const correct = optionId === q.answerId;
-    const points = correct ? 100 + qz.timeLeft * 4 : 0;
+    const points = correct ? diffCfg.basePts + qz.timeLeft * diffCfg.speedMult : 0;
 
     if (correct) sound.playCorrect();
     else sound.playWrong();
@@ -944,12 +1098,9 @@
 
     if (bridge.isEffectiveHost()) {
       bridge.broadcastTcp({ type: 'QUIZ_SCORES', scores: qz.scores });
-      // Auto-reveal if everyone answered
       const activeIds = bridge.participants.map((p) => p.id);
       const allAnswered = activeIds.every((id) => Boolean(qz.answersByPlayer[id]));
-      if (allAnswered && !qz.revealed) {
-        revealQuizRound(false);
-      }
+      if (allAnswered && !qz.revealed) revealQuizRound(false);
     }
   }
 
@@ -959,11 +1110,7 @@
     clearInterval(qz.timerInterval);
 
     if (!fromNetwork && bridge.isEffectiveHost()) {
-      bridge.broadcastTcp({
-        type: 'QUIZ_REVEAL',
-        index: qz.currentIndex,
-        scores: qz.scores,
-      });
+      bridge.broadcastTcp({ type: 'QUIZ_REVEAL', index: qz.currentIndex, scores: qz.scores });
     }
     renderQuizView();
     renderScoreboard();
@@ -1045,10 +1192,7 @@
     if (qz.finished) {
       const entries = Object.entries(qz.scores).sort((a, b) => b[1].pts - a[1].pts);
       const topPts = entries.length ? entries[0][1].pts : 0;
-      $('quiz-winner-text').textContent =
-        state.lang === 'bn'
-          ? `সর্বোচ্চ স্কোর: ${topPts} পয়েন্ট`
-          : `Top Score: ${topPts} pts`;
+      $('quiz-winner-text').textContent = `Top Score: ${topPts} pts`;
     }
   }
 
@@ -1092,7 +1236,13 @@
         bridge.createProfileElement(
           'name',
           row.id,
-          { fontSize: '12px', color: '#f3f7f5', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+          {
+            fontSize: '12px',
+            color: document.documentElement.dataset.theme === 'light' ? '#0f172a' : '#f1f5f9',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          },
           { width: '105px', height: '18px' }
         )
       );
@@ -1120,6 +1270,7 @@
     bridge.sendTcp(targetId, {
       type: 'FULL_SYNC',
       activeTab: state.activeTab,
+      inReader: state.inReader,
       bookId: state.bookId === 'local' ? 'level1' : state.bookId,
       pageNum: state.pageNum,
       scrollRatio: getScrollRatio(),
@@ -1129,6 +1280,7 @@
       quiz: state.quiz.active
         ? {
             active: true,
+            difficulty: state.quiz.difficulty,
             questions: state.quiz.questions,
             currentIndex: state.quiz.currentIndex,
             scores: state.quiz.scores,
@@ -1155,7 +1307,7 @@
         state.hostBookId = data.bookId || 'level1';
         state.hostPageNum = data.pageNum || 1;
         state.hostScrollRatio = typeof data.scrollRatio === 'number' ? data.scrollRatio : 0;
-        if (state.followHost) {
+        if (data.inReader && state.followHost) {
           loadBook(state.hostBookId, state.hostPageNum, true, state.hostScrollRatio);
         }
         if (data.vocabWordId) {
@@ -1169,32 +1321,27 @@
         if (data.quiz && data.quiz.active) {
           state.quiz.active = true;
           state.quiz.finished = false;
+          state.quiz.difficulty = data.quiz.difficulty || 'medium';
           state.quiz.questions = data.quiz.questions;
           state.quiz.scores = data.quiz.scores || {};
           startQuizRound(data.quiz.currentIndex || 0);
           if (data.quiz.revealed) revealQuizRound(true);
           renderScoreboard();
         }
-        if (data.activeTab) {
-          switchTab(data.activeTab, true);
-        }
+        if (data.activeTab) switchTab(data.activeTab, true);
         break;
 
       case 'TAB_CHANGE':
-        if (from === hostId && data.tab) {
-          switchTab(data.tab, true);
-        }
+        if (from === hostId && data.tab) switchTab(data.tab, true);
         break;
 
       case 'BOOK_STATE':
         if (from !== hostId) return;
         state.hostBookId = data.bookId || state.hostBookId;
         state.hostPageNum = data.pageNum || 1;
-        if (typeof data.scrollRatio === 'number') {
-          state.hostScrollRatio = data.scrollRatio;
-        }
+        if (typeof data.scrollRatio === 'number') state.hostScrollRatio = data.scrollRatio;
         if (state.followHost) {
-          if (state.hostBookId !== state.bookId) {
+          if (state.hostBookId !== state.bookId || !state.inReader) {
             loadBook(state.hostBookId, state.hostPageNum, true, state.hostScrollRatio);
           } else if (typeof data.scrollRatio === 'number') {
             applyScrollRatio(data.scrollRatio);
@@ -1209,7 +1356,7 @@
         break;
 
       case 'BOOK_SCROLL':
-        if (from !== hostId) return;
+        if (from !== hostId || !state.inReader) return;
         if (data.bookId && data.bookId !== state.bookId) return;
         if (typeof data.pageNum === 'number') state.hostPageNum = data.pageNum;
         if (typeof data.scrollRatio === 'number') {
@@ -1288,6 +1435,7 @@
         if (from !== hostId) return;
         state.quiz.active = true;
         state.quiz.finished = false;
+        state.quiz.difficulty = data.difficulty || 'medium';
         state.quiz.questions = data.questions || [];
         state.quiz.scores = data.scores || {};
         switchTab('quiz', true);
@@ -1301,9 +1449,10 @@
         {
           const q = state.quiz.questions[state.quiz.currentIndex];
           if (!q) return;
+          const diffCfg = DIFFICULTIES[state.quiz.difficulty] || DIFFICULTIES.medium;
           const correct = data.optionId === q.answerId;
-          const tLeft = Math.max(0, Math.min(15, Number(data.timeLeft) || 0));
-          const points = correct ? 100 + tLeft * 4 : 0;
+          const tLeft = Math.max(0, Math.min(diffCfg.time, Number(data.timeLeft) || 0));
+          const points = correct ? diffCfg.basePts + tLeft * diffCfg.speedMult : 0;
           recordPlayerAnswer(from, data.optionId, correct, points);
         }
         break;
@@ -1341,17 +1490,14 @@
   });
 
   // ========================
-  // FREE4TALK LIFECYCLE EVENTS
+  // FREE4TALK LIFECYCLE
   // ========================
-  bridge.on('me', () => {
-    updateRoleUI();
-  });
+  bridge.on('me', () => updateRoleUI());
 
   bridge.on('participants', (list) => {
     const prevKnown = state.knownParticipants;
     const currentSet = new Set(list.map((p) => p.id));
 
-    // If we are effective host, send FULL_SYNC to newly arrived participants
     if (bridge.isReady && bridge.isEffectiveHost()) {
       list.forEach((p) => {
         if (p.id !== bridge.me.id && !prevKnown.has(p.id)) {
@@ -1362,7 +1508,7 @@
 
     state.knownParticipants = currentSet;
     updateRoleUI();
-    renderParticipantsBar();
+    renderParticipantsList();
     renderScoreboard();
   });
 
@@ -1373,77 +1519,175 @@
 
   bridge.on('ready', () => {
     updateRoleUI();
-    renderParticipantsBar();
+    renderParticipantsList();
     renderScoreboard();
-    loadBook('level1', 1, true);
   });
+
+  // ========================
+  // LANGUAGE & THEME SWITCHING
+  // ========================
+  function setLanguage(langCode) {
+    if (!['en', 'bn', 'ar'].includes(langCode)) return;
+    state.lang = langCode;
+    state.pdfLang = langCode;
+    document.querySelectorAll('.lang-pill').forEach((p) => {
+      p.classList.toggle('active', p.dataset.pdfLang === langCode);
+    });
+    applyI18n();
+    if (state.inReader && state.bookId !== 'local') {
+      loadBook(state.bookId, 1, true);
+    }
+  }
 
   // ========================
   // DOM EVENT BINDINGS
   // ========================
   function bindUIEvents() {
+    // Welcome modal enter button
+    $('btn-welcome-enter').addEventListener('click', () => closeModal('modal-welcome'));
+
+    // Modal triggers & close buttons
+    $('btn-open-settings').addEventListener('click', () => openModal('modal-settings'));
+    $('btn-open-books').addEventListener('click', () => openModal('modal-books'));
+    $('btn-header-books').addEventListener('click', () => openModal('modal-books'));
+    $('btn-open-bookmarks').addEventListener('click', () => openModal('modal-bookmarks'));
+    $('btn-open-participants').addEventListener('click', () => {
+      renderParticipantsList();
+      openModal('modal-participants');
+    });
+
+    document.querySelectorAll('.modal-close').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll('.glass-modal-backdrop').forEach((backdrop) => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.classList.remove('open');
+      });
+    });
+
     // Tabs
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
+    $('btn-hero-quiz').addEventListener('click', () => switchTab('quiz'));
 
-    // Language toggle
-    $('btn-lang').addEventListener('click', () => {
-      state.lang = state.lang === 'bn' ? 'en' : 'bn';
-      document.documentElement.lang = state.lang;
-      applyI18n();
+    // Back to Library (both circular iOS 27 Back button & Footer Books button)
+    const goBackToLibrary = () => {
+      setReaderMode(false);
+      document.body.classList.remove('hud-hidden');
+    };
+    $('readerBackBtn').addEventListener('click', goBackToLibrary);
+    $('btn-back-library').addEventListener('click', goBackToLibrary);
+
+    // Books Library Shelf cards (English first, then Arabic, then Bengali)
+    document.querySelectorAll('.shelf-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const bookId = card.dataset.openBook;
+        const langCode = card.dataset.openLang || 'en';
+        state.pdfLang = langCode;
+        state.lang = langCode;
+        document.querySelectorAll('.lang-pill').forEach((p) => {
+          p.classList.toggle('active', p.dataset.pdfLang === langCode);
+        });
+        applyI18n();
+        loadBook(bookId, 1);
+      });
+    });
+
+    // Book Switcher Glass Modal cards
+    document.querySelectorAll('.book-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        closeAllModals();
+        if (card.dataset.book) loadBook(card.dataset.book, 1);
+      });
+    });
+
+    // Language pills inside Settings Glass Modal
+    document.querySelectorAll('.lang-pill').forEach((pill) => {
+      pill.addEventListener('click', () => setLanguage(pill.dataset.pdfLang));
+    });
+
+    // Theme pills (Dark / Light)
+    document.querySelectorAll('.theme-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const theme = pill.dataset.themeVal;
+        document.documentElement.dataset.theme = theme;
+        document.querySelectorAll('.theme-pill').forEach((p) => {
+          p.classList.toggle('active', p.dataset.themeVal === theme);
+        });
+        renderParticipantsList();
+        renderScoreboard();
+      });
+    });
+
+    // Paper filter pills (Paper / Sepia / Quiet / Dark)
+    document.querySelectorAll('.paper-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const paper = pill.dataset.paperVal;
+        document.documentElement.dataset.paper = paper;
+        document.querySelectorAll('.paper-pill').forEach((p) => {
+          p.classList.toggle('active', p.dataset.paperVal === paper);
+        });
+      });
     });
 
     // Mute toggle
     $('btn-mute').addEventListener('click', () => {
       sound.setUserMuted(!sound.userMuted);
-      $('btn-mute').textContent = sound.userMuted ? '🔇' : '🔊';
+      $('btn-mute').textContent = sound.userMuted ? '🔇 Muted' : '🔊 Sound On';
     });
 
-    // Quick study reactions
+    // Reactions popover
+    $('btn-toggle-reactions').addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('reactions-popover').classList.toggle('open');
+    });
+
     document.querySelectorAll('.react-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const emoji = btn.dataset.react;
+        $('reactions-popover').classList.remove('open');
         sound.playNotify();
         showToast(emoji, bridge.me ? bridge.me.id : null);
         bridge.broadcastTcp({ type: 'REACTION', emoji });
       });
     });
 
-    // Book language pills (Bengali / English / Arabic separate PDFs)
-    document.querySelectorAll('.lang-pill').forEach((pill) => {
-      pill.addEventListener('click', () => {
-        const nextLang = pill.dataset.pdfLang;
-        if (!nextLang || nextLang === state.pdfLang) return;
-        state.pdfLang = nextLang;
-        document.querySelectorAll('.lang-pill').forEach((p) => {
-          p.classList.toggle('active', p.dataset.pdfLang === nextLang);
-        });
-        if (state.bookId !== 'local') {
-          loadBook(state.bookId, 1, true);
-        }
+    // Local PDF inputs
+    [$('local-pdf-input'), $('local-pdf-input-shelf')].forEach((inp) => {
+      if (!inp) return;
+      inp.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) loadLocalPdfFile(file);
       });
     });
 
-    // Book selector cards
-    document.querySelectorAll('.book-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        const bid = card.dataset.book;
-        if (bid) loadBook(bid, 1);
-      });
-    });
-
-    // Local PDF input
-    $('local-pdf-input').addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (file) loadLocalPdfFile(file);
-    });
-
-    // PDF continuous scroll & zoom
+    // PDF continuous scroll + Apple iOS 27 scroll-triggered HUD auto-hide
     $('page-input').addEventListener('change', (e) => scrollToPage(e.target.value));
 
     $('pdf-viewport').addEventListener('scroll', () => {
       if (!state.currentPdfDoc) return;
+      const vp = $('pdf-viewport');
+      const currTop = vp.scrollTop;
+      const delta = currTop - state.lastScrollTop;
+      state.lastScrollTop = currTop;
+
+      document.body.classList.toggle('scrolled', currTop > 20);
+
+      // Auto-hide header & footer when scrolling forward (down through pages);
+      // show immediately when scrolling slightly back up or near top.
+      if (!state.isProgrammaticScroll) {
+        if (currTop < 40) {
+          document.body.classList.remove('hud-hidden');
+        } else if (delta > 12) {
+          document.body.classList.add('hud-hidden');
+          $('reactions-popover').classList.remove('open');
+        } else if (delta < -6) {
+          document.body.classList.remove('hud-hidden');
+        }
+      }
+
       const visiblePage = detectVisiblePage();
       if (visiblePage !== state.pageNum) {
         state.pageNum = visiblePage;
@@ -1475,6 +1719,14 @@
       }
     });
 
+    // Tap PDF page to toggle HUD if hidden
+    $('pdf-pages-container').addEventListener('click', () => {
+      if (document.body.classList.contains('hud-hidden')) {
+        document.body.classList.remove('hud-hidden');
+      }
+    });
+
+    // Zoom controls
     $('btn-zoom-in').addEventListener('click', () => {
       state.fitWidth = false;
       const ratio = getScrollRatio();
@@ -1543,7 +1795,7 @@
       if (!pageNum) return;
 
       const now = Date.now();
-      if (now - state.lastLaserSentAt < 50) return; // max 20 Hz UDP
+      if (now - state.lastLaserSentAt < 50) return;
       state.lastLaserSentAt = now;
 
       const rect = slot.getBoundingClientRect();
@@ -1572,6 +1824,7 @@
 
     // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllModals();
       if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
       if (state.activeTab === 'vocab') {
         if (e.key === ' ') {
@@ -1588,7 +1841,7 @@
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        if (state.activeTab === 'books' && state.fitWidth && state.currentPdfDoc) {
+        if (state.activeTab === 'books' && state.inReader && state.fitWidth && state.currentPdfDoc) {
           rebuildPdfPages(state.pageNum, getScrollRatio());
         }
       }, 160);
