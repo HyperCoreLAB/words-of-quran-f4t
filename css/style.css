@@ -69,9 +69,41 @@ body {
   overflow: hidden;
   background: var(--bg-app);
   color: var(--text-main);
-  font-family: 'Inter', 'Hind Siliguri', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', 'Hind Siliguri', 'Noto Sans Arabic', system-ui, sans-serif;
+  letter-spacing: -0.012em;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   transition: background 0.3s ease, color 0.25s ease;
+}
+
+h1, h2, h3, h4, .brand-title, .modal-title {
+  letter-spacing: -0.024em;
+  font-weight: 700;
+}
+
+body.is-guest .host-only {
+  display: none !important;
+}
+
+body.is-guest .header-tabs .tab-btn,
+body.is-guest .shelf-card,
+body.is-guest .book-card,
+body.is-guest #page-input,
+body.is-guest #btn-card-prev,
+body.is-guest #btn-card-flip,
+body.is-guest #btn-card-next,
+body.is-guest #btn-card-random,
+body.is-guest #vocab-cat-select,
+body.is-guest #vocab-lvl-select,
+body.is-guest #flashcard {
+  pointer-events: none;
+  opacity: 0.68;
+}
+
+body.is-guest #flashcard {
+  opacity: 1;
 }
 
 /* iOS 27 Ambient Background Mesh */

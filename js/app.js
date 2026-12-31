@@ -341,6 +341,7 @@
       dot.className = 'role-dot guest';
     }
 
+    document.body.classList.toggle('is-guest', !isHost);
     $('btn-start-quiz').style.display = isHost ? 'inline-flex' : 'none';
     $('quiz-guest-wait').style.display = isHost ? 'none' : 'block';
     $('btn-end-quiz').style.display = isHost && state.quiz.active ? 'inline-flex' : 'none';
@@ -349,7 +350,16 @@
     $('btn-quiz-restart').style.display = isHost ? 'inline-flex' : 'none';
 
     $('btn-pointer').style.display = isHost ? 'inline-flex' : 'none';
+    $('btn-open-books').style.display = isHost ? 'inline-flex' : 'none';
+    $('btn-header-books').style.display = isHost ? 'inline-flex' : 'none';
+    $('btn-back-library').style.display = isHost ? 'inline-flex' : 'none';
+    $('readerBackBtn').style.visibility = isHost ? 'visible' : 'hidden';
+    $('btn-bookmark').style.display = isHost ? 'inline-flex' : 'none';
     $('btn-follow-host').style.display = isHost ? 'none' : 'inline-flex';
+    if (!isHost) {
+      state.followHost = true;
+      updateFollowButtonUI();
+    }
   }
 
   function renderParticipantsList() {
@@ -502,13 +512,8 @@
 
   function updateFollowButtonUI() {
     const btn = $('btn-follow-host');
-    if (state.followHost) {
-      btn.classList.add('active');
-      btn.innerHTML = `🔗 <span>${t('followingHost')}</span>`;
-    } else {
-      btn.classList.remove('active');
-      btn.innerHTML = `🔓 <span>${t('freeBrowse')} P.${state.hostPageNum}</span>`;
-    }
+    btn.classList.add('active');
+    btn.innerHTML = `🔒 <span>${t('followingHost')} (P.${state.hostPageNum})</span>`;
   }
 
   function highlightActiveBookCard() {
@@ -1566,23 +1571,31 @@
       });
     });
 
-    // Tabs
+    // Tabs (Host-only navigation)
     document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      btn.addEventListener('click', () => {
+        if (!bridge.isEffectiveHost()) return;
+        switchTab(btn.dataset.tab);
+      });
     });
-    $('btn-hero-quiz').addEventListener('click', () => switchTab('quiz'));
+    $('btn-hero-quiz').addEventListener('click', () => {
+      if (!bridge.isEffectiveHost()) return;
+      switchTab('quiz');
+    });
 
-    // Back to Library (both circular iOS 27 Back button & Footer Books button)
+    // Back to Library (Host-only)
     const goBackToLibrary = () => {
+      if (!bridge.isEffectiveHost()) return;
       setReaderMode(false);
       document.body.classList.remove('hud-hidden');
     };
     $('readerBackBtn').addEventListener('click', goBackToLibrary);
     $('btn-back-library').addEventListener('click', goBackToLibrary);
 
-    // Books Library Shelf cards (English first, then Arabic, then Bengali)
+    // Books Library Shelf cards (Host-only)
     document.querySelectorAll('.shelf-card').forEach((card) => {
       card.addEventListener('click', () => {
+        if (!bridge.isEffectiveHost()) return;
         const bookId = card.dataset.openBook;
         const langCode = card.dataset.openLang || 'en';
         state.pdfLang = langCode;
@@ -1595,9 +1608,10 @@
       });
     });
 
-    // Book Switcher Glass Modal cards
+    // Book Switcher Glass Modal cards (Host-only)
     document.querySelectorAll('.book-card').forEach((card) => {
       card.addEventListener('click', () => {
+        if (!bridge.isEffectiveHost()) return;
         closeAllModals();
         if (card.dataset.book) loadBook(card.dataset.book, 1);
       });
@@ -1713,9 +1727,11 @@
         state.scrollSettleTimer = setTimeout(() => {
           broadcastBookState();
         }, 250);
-      } else if (state.followHost && Math.abs(ratio - state.hostScrollRatio) > 0.015) {
-        state.followHost = false;
-        updateFollowButtonUI();
+      } else {
+        // Guests remain strictly synced to the Host's scroll position
+        if (Math.abs(ratio - state.hostScrollRatio) > 0.015) {
+          applyScrollRatio(state.hostScrollRatio);
+        }
       }
     });
 
@@ -1745,18 +1761,16 @@
       rebuildPdfPages(state.pageNum, ratio);
     });
 
-    // Follow host toggle
+    // Follow host pill (re-snap guest to host)
     $('btn-follow-host').addEventListener('click', () => {
-      state.followHost = !state.followHost;
+      state.followHost = true;
       updateFollowButtonUI();
-      if (state.followHost) {
-        if (state.hostBookId !== state.bookId) {
-          loadBook(state.hostBookId, state.hostPageNum, true, state.hostScrollRatio);
-        } else {
-          applyScrollRatio(state.hostScrollRatio);
-          state.pageNum = state.hostPageNum;
-          $('page-input').value = state.pageNum;
-        }
+      if (state.hostBookId !== state.bookId) {
+        loadBook(state.hostBookId, state.hostPageNum, true, state.hostScrollRatio);
+      } else {
+        applyScrollRatio(state.hostScrollRatio);
+        state.pageNum = state.hostPageNum;
+        $('page-input').value = state.pageNum;
       }
     });
 
@@ -1847,14 +1861,16 @@
       }, 160);
     });
 
-    // Vocab Flashcard events
+    // Vocab Flashcard events (Host-only navigation)
     const toggleFlashcardFlip = () => {
+      if (!bridge.isEffectiveHost()) return;
       state.vocabFlipped = !state.vocabFlipped;
       renderFlashcard();
       broadcastVocabState();
     };
 
     const stepFlashcard = (delta) => {
+      if (!bridge.isEffectiveHost()) return;
       const len = state.vocabFiltered.length;
       state.vocabIndex = (state.vocabIndex + delta + len) % len;
       state.vocabFlipped = false;
@@ -1868,6 +1884,7 @@
     $('btn-card-prev').addEventListener('click', () => stepFlashcard(-1));
     $('btn-card-next').addEventListener('click', () => stepFlashcard(1));
     $('btn-card-random').addEventListener('click', () => {
+      if (!bridge.isEffectiveHost()) return;
       state.vocabIndex = Math.floor(Math.random() * state.vocabFiltered.length);
       state.vocabFlipped = false;
       state.vocabVotes = {};
