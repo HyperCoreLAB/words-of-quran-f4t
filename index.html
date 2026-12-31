@@ -50,9 +50,6 @@
               <span id="header-avatar-strip" style="display:inline-flex; gap:3px; align-items:center;"></span>
               <span style="font-size:12px; font-weight:700; color:var(--text-main); padding:0 2px;" id="participant-count">1</span>
             </button>
-            <button id="btn-toggle-chat" class="ios-pill-btn" title="Live Room Study Chat">
-              💬 <span id="chat-unread-badge" class="unread-badge">0</span>
-            </button>
             <button id="btn-open-settings" class="ios-pill-btn" title="Language &amp; Settings">
               🌐 <span id="header-lang-badge">EN</span> ⚙
             </button>
@@ -328,24 +325,6 @@
           <button id="btn-toggle-reactions" class="ios-pill-btn" title="Quick Reactions">✋</button>
         </div>
       </footer>
-
-      <!-- Live Room Study Chat Glass Drawer (Two-Way Multi-User Interaction) -->
-      <aside id="chat-drawer" class="chat-drawer ios-glass-strong" aria-label="Room Study Chat">
-        <div class="modal-header">
-          <div class="modal-title">💬 <span data-i18n="roomChat">Room Study Chat</span></div>
-          <button id="btn-close-chat" class="ios-pill-btn">✕</button>
-        </div>
-        <div class="chat-quick-row">
-          <button class="ios-pill-btn chat-quick-btn" data-quick="✋ I have a question">✋ Question</button>
-          <button class="ios-pill-btn chat-quick-btn" data-quick="✅ Understood!">✅ Got it</button>
-          <button class="ios-pill-btn chat-quick-btn" data-quick="🔁 Please repeat this word">🔁 Repeat</button>
-        </div>
-        <div id="chat-messages" class="chat-messages"></div>
-        <form id="chat-form" class="chat-form">
-          <input id="chat-input" class="chat-input" type="text" maxlength="200" placeholder="Ask about a word or page..." autocomplete="off" />
-          <button type="submit" class="ios-pill-btn active">Send</button>
-        </form>
-      </aside>
 
       <!-- Floating Reactions Glass Popover -->
       <div id="reactions-popover" class="reactions-popover ios-glass-strong">
