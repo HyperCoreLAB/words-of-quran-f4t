@@ -364,7 +364,7 @@
 
     $('btn-pointer').style.display = 'inline-flex';
     $('btn-open-books').style.display = 'inline-flex';
-    $('btn-header-books').style.display = 'inline-flex';
+    if ($('btn-header-books')) $('btn-header-books').style.display = 'inline-flex';
     $('btn-back-library').style.display = 'inline-flex';
     $('readerBackBtn').style.visibility = 'visible';
     $('btn-bookmark').style.display = 'inline-flex';
@@ -1718,7 +1718,9 @@
     // Modal triggers & close buttons
     $('btn-open-settings').addEventListener('click', () => openModal('modal-settings'));
     $('btn-open-books').addEventListener('click', () => openModal('modal-books'));
-    $('btn-header-books').addEventListener('click', () => openModal('modal-books'));
+    if ($('btn-header-books')) {
+      $('btn-header-books').addEventListener('click', () => openModal('modal-books'));
+    }
     $('btn-open-bookmarks').addEventListener('click', () => openModal('modal-bookmarks'));
     $('btn-open-participants').addEventListener('click', () => {
       renderParticipantsList();
