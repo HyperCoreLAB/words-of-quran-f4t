@@ -73,6 +73,7 @@
       bookmarks: 'Shared Bookmarks',
       addBookmark: 'Bookmark Current Page',
       roomMembers: 'Room Participants',
+      roomChat: 'Room Study Chat',
       settingsTitle: 'Settings & Language',
       pdfLangLabel: 'Language (App & PDF Book)',
       themeLabel: 'Appearance',
@@ -120,6 +121,7 @@
       bookmarks: 'শেয়ার্ড বুকমার্ক',
       addBookmark: 'বর্তমান পৃষ্ঠা বুকমার্ক করুন',
       roomMembers: 'রুমের সদস্যবৃন্দ',
+      roomChat: 'রুম স্টাডি চ্যাট',
       settingsTitle: 'সেটিংস ও ভাষা',
       pdfLangLabel: 'ভাষা (অ্যাপ ও PDF বই)',
       themeLabel: 'থিম',
@@ -167,6 +169,7 @@
       bookmarks: 'الإشارات المرجعية',
       addBookmark: 'حفظ الصفحة الحالية',
       roomMembers: 'المشاركون في الغرفة',
+      roomChat: 'دردشة الدراسة',
       settingsTitle: 'الإعدادات واللغة',
       pdfLangLabel: 'اللغة (التطبيق وكتاب PDF)',
       themeLabel: 'المظهر',
@@ -244,6 +247,11 @@
     vocabIndex: 0,
     vocabFlipped: false,
     vocabVotes: {},
+
+    // Room Chat state
+    chatOpen: false,
+    chatUnread: 0,
+    chatMessages: [], // [{ from, text, pageTag }]
 
     // Quiz state
     quiz: {
@@ -362,7 +370,127 @@
     }
   }
 
+  function renderHeaderAvatars() {
+    const strip = $('header-avatar-strip');
+    if (!strip) return;
+    strip.innerHTML = '';
+    bridge.participants.slice(0, 4).forEach((p) => {
+      const box = document.createElement('span');
+      box.className = 'header-avatar-mini';
+      box.appendChild(
+        bridge.createProfileElement(
+          'avatar',
+          p.id,
+          { width: '20px', height: '20px' },
+          { width: '20px', height: '20px' }
+        )
+      );
+      strip.appendChild(box);
+    });
+  }
+
+  function renderChatMessages() {
+    const list = $('chat-messages');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!state.chatMessages.length) {
+      const empty = document.createElement('div');
+      empty.className = 'modal-label';
+      empty.style.textAlign = 'center';
+      empty.style.marginTop = '18px';
+      empty.textContent = 'Ask a question or react live with your room!';
+      list.appendChild(empty);
+      return;
+    }
+    state.chatMessages.forEach((m) => {
+      const div = document.createElement('div');
+      const isMine = bridge.me && m.from === bridge.me.id;
+      div.className = 'chat-msg' + (isMine ? ' mine' : '');
+
+      const head = document.createElement('div');
+      head.className = 'chat-msg-head';
+
+      const av = document.createElement('div');
+      av.className = 'avatar-box';
+      av.style.width = '18px';
+      av.style.height = '18px';
+      av.appendChild(
+        bridge.createProfileElement('avatar', m.from, { width: '18px', height: '18px' }, { width: '18px', height: '18px' })
+      );
+
+      const nm = document.createElement('div');
+      nm.className = 'name-box';
+      nm.appendChild(
+        bridge.createProfileElement(
+          'name',
+          m.from,
+          {
+            fontSize: '11.5px',
+            fontWeight: 'bold',
+            color: document.documentElement.dataset.theme === 'light' ? '#0f172a' : '#e6be6a',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          },
+          { width: '110px', height: '16px' }
+        )
+      );
+
+      head.appendChild(av);
+      head.appendChild(nm);
+      if (m.pageTag) {
+        const tag = document.createElement('span');
+        tag.style.marginLeft = 'auto';
+        tag.style.fontSize = '10.5px';
+        tag.textContent = m.pageTag;
+        head.appendChild(tag);
+      }
+
+      const body = document.createElement('div');
+      body.textContent = m.text;
+      body.style.wordBreak = 'break-word';
+
+      div.appendChild(head);
+      div.appendChild(body);
+      list.appendChild(div);
+    });
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function updateChatUnreadBadge() {
+    const badge = $('chat-unread-badge');
+    if (!badge) return;
+    if (state.chatUnread > 0 && !state.chatOpen) {
+      badge.textContent = state.chatUnread > 9 ? '9+' : String(state.chatUnread);
+      badge.classList.add('show');
+    } else {
+      badge.classList.remove('show');
+    }
+  }
+
+  function appendChatMessage(from, text, pageTag = '', notify = true) {
+    if (!text) return;
+    state.chatMessages.push({ from, text: String(text).slice(0, 200), pageTag });
+    if (state.chatMessages.length > 60) state.chatMessages.shift();
+    renderChatMessages();
+    if (notify && !state.chatOpen) {
+      state.chatUnread += 1;
+      updateChatUnreadBadge();
+      sound.playNotify();
+      showToast(text.slice(0, 48), from);
+    }
+  }
+
+  function sendChatMessage(rawText) {
+    const text = String(rawText || '').trim().slice(0, 200);
+    if (!text || !bridge.me) return;
+    const pageTag = state.inReader ? `P.${state.pageNum}` : '';
+    appendChatMessage(bridge.me.id, text, pageTag, false);
+    bridge.broadcastTcp({ type: 'CHAT_MSG', text, pageTag });
+  }
+
   function renderParticipantsList() {
+    renderHeaderAvatars();
     const container = $('participants-list');
     container.innerHTML = '';
     const hostId = bridge.getEffectiveHostId();
@@ -799,6 +927,7 @@
     bridge.broadcastTcp({
       type: 'BOOK_STATE',
       bookId: state.bookId,
+      pdfLang: state.pdfLang,
       pageNum: state.pageNum,
       scrollRatio: getScrollRatio(),
     });
@@ -1277,9 +1406,11 @@
       activeTab: state.activeTab,
       inReader: state.inReader,
       bookId: state.bookId === 'local' ? 'level1' : state.bookId,
+      pdfLang: state.pdfLang,
       pageNum: state.pageNum,
       scrollRatio: getScrollRatio(),
       bookmarks: state.bookmarks,
+      chatMessages: state.chatMessages.slice(-20),
       vocabWordId: currentWord ? currentWord.id : 1,
       vocabFlipped: state.vocabFlipped,
       quiz: state.quiz.active
@@ -1303,17 +1434,38 @@
     const hostId = bridge.getEffectiveHostId();
 
     switch (data.type) {
+      case 'SYNC_REQUEST':
+        if (bridge.isEffectiveHost()) {
+          sendFullSyncTo(from);
+        }
+        break;
+
       case 'FULL_SYNC':
         if (from !== hostId) return;
+        closeModal('modal-welcome');
         if (data.bookmarks && Array.isArray(data.bookmarks)) {
           state.bookmarks = data.bookmarks;
           renderBookmarks();
         }
+        if (data.chatMessages && Array.isArray(data.chatMessages)) {
+          state.chatMessages = data.chatMessages;
+          renderChatMessages();
+        }
+        if (data.pdfLang && ['en', 'ar', 'bn'].includes(data.pdfLang)) {
+          state.pdfLang = data.pdfLang;
+          state.lang = data.pdfLang;
+          document.querySelectorAll('.lang-pill').forEach((p) => {
+            p.classList.toggle('active', p.dataset.pdfLang === data.pdfLang);
+          });
+          applyI18n();
+        }
         state.hostBookId = data.bookId || 'level1';
         state.hostPageNum = data.pageNum || 1;
         state.hostScrollRatio = typeof data.scrollRatio === 'number' ? data.scrollRatio : 0;
-        if (data.inReader && state.followHost) {
+        if (data.inReader) {
           loadBook(state.hostBookId, state.hostPageNum, true, state.hostScrollRatio);
+        } else {
+          setReaderMode(false);
         }
         if (data.vocabWordId) {
           const idx = state.vocabFiltered.findIndex((w) => w.id === data.vocabWordId);
@@ -1337,16 +1489,45 @@
         break;
 
       case 'TAB_CHANGE':
-        if (from === hostId && data.tab) switchTab(data.tab, true);
+        if (from === hostId && data.tab) {
+          closeModal('modal-welcome');
+          switchTab(data.tab, true);
+        }
+        break;
+
+      case 'READER_CLOSE':
+        if (from === hostId) {
+          setReaderMode(false);
+          document.body.classList.remove('hud-hidden');
+        }
+        break;
+
+      case 'CHAT_MSG':
+        if (data.text) {
+          appendChatMessage(from, data.text, data.pageTag || '', true);
+        }
         break;
 
       case 'BOOK_STATE':
         if (from !== hostId) return;
-        state.hostBookId = data.bookId || state.hostBookId;
-        state.hostPageNum = data.pageNum || 1;
-        if (typeof data.scrollRatio === 'number') state.hostScrollRatio = data.scrollRatio;
-        if (state.followHost) {
-          if (state.hostBookId !== state.bookId || !state.inReader) {
+        closeModal('modal-welcome');
+        {
+          const langChanged =
+            data.pdfLang &&
+            ['en', 'ar', 'bn'].includes(data.pdfLang) &&
+            data.pdfLang !== state.pdfLang;
+          if (langChanged) {
+            state.pdfLang = data.pdfLang;
+            state.lang = data.pdfLang;
+            document.querySelectorAll('.lang-pill').forEach((p) => {
+              p.classList.toggle('active', p.dataset.pdfLang === data.pdfLang);
+            });
+            applyI18n();
+          }
+          state.hostBookId = data.bookId || state.hostBookId;
+          state.hostPageNum = data.pageNum || 1;
+          if (typeof data.scrollRatio === 'number') state.hostScrollRatio = data.scrollRatio;
+          if (state.hostBookId !== state.bookId || !state.inReader || langChanged) {
             loadBook(state.hostBookId, state.hostPageNum, true, state.hostScrollRatio);
           } else if (typeof data.scrollRatio === 'number') {
             applyScrollRatio(data.scrollRatio);
@@ -1355,7 +1536,6 @@
           } else {
             scrollToPage(state.hostPageNum, true);
           }
-        } else {
           updateFollowButtonUI();
         }
         break;
@@ -1438,6 +1618,7 @@
 
       case 'QUIZ_START':
         if (from !== hostId) return;
+        closeModal('modal-welcome');
         state.quiz.active = true;
         state.quiz.finished = false;
         state.quiz.difficulty = data.difficulty || 'medium';
@@ -1526,6 +1707,14 @@
     updateRoleUI();
     renderParticipantsList();
     renderScoreboard();
+    renderChatMessages();
+    // Guest immediately requests full room state from Effective Host upon READY
+    if (!bridge.isEffectiveHost()) {
+      const hostId = bridge.getEffectiveHostId();
+      if (hostId) {
+        bridge.sendTcp(hostId, { type: 'SYNC_REQUEST' });
+      }
+    }
   });
 
   // ========================
@@ -1540,7 +1729,7 @@
     });
     applyI18n();
     if (state.inReader && state.bookId !== 'local') {
-      loadBook(state.bookId, 1, true);
+      loadBook(state.bookId, 1, !bridge.isEffectiveHost());
     }
   }
 
@@ -1583,14 +1772,42 @@
       switchTab('quiz');
     });
 
-    // Back to Library (Host-only)
+    // Back to Library (Host-only, synced to room)
     const goBackToLibrary = () => {
       if (!bridge.isEffectiveHost()) return;
       setReaderMode(false);
       document.body.classList.remove('hud-hidden');
+      bridge.broadcastTcp({ type: 'READER_CLOSE' });
     };
     $('readerBackBtn').addEventListener('click', goBackToLibrary);
     $('btn-back-library').addEventListener('click', goBackToLibrary);
+
+    // Room Study Chat drawer & form (available to ALL participants for two-way interaction)
+    $('btn-toggle-chat').addEventListener('click', () => {
+      state.chatOpen = !state.chatOpen;
+      $('chat-drawer').classList.toggle('open', state.chatOpen);
+      if (state.chatOpen) {
+        state.chatUnread = 0;
+        updateChatUnreadBadge();
+        renderChatMessages();
+        $('chat-input').focus();
+      }
+    });
+    $('btn-close-chat').addEventListener('click', () => {
+      state.chatOpen = false;
+      $('chat-drawer').classList.remove('open');
+    });
+    $('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = $('chat-input');
+      sendChatMessage(inp.value);
+      inp.value = '';
+    });
+    document.querySelectorAll('.chat-quick-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sendChatMessage(btn.dataset.quick);
+      });
+    });
 
     // Books Library Shelf cards (Host-only)
     document.querySelectorAll('.shelf-card').forEach((card) => {
