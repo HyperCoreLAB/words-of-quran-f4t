@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>কুরআনের শব্দাবলি | Words of Quran</title>
+    <link rel="icon" type="image/png" href="./icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <div class="brand">
+          <img src="./icon.png" alt="App Icon" class="brand-icon" />
+          <div>
+            <div class="brand-title" data-i18n="appTitle">কুরআনের শব্দাবলি</div>
+            <div class="brand-sub" data-i18n="appSub">Free4Talk Group Study Room</div>
+          </div>
+        </div>
+
+        <nav class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="books" role="tab">
+            📖 <span data-i18n="tabBooks">বই (PDF)</span>
+          </button>
+          <button class="tab-btn" data-tab="vocab" role="tab">
+            🗂️ <span data-i18n="tabVocab">ফ্ল্যাশকার্ড</span>
+          </button>
+          <button class="tab-btn" data-tab="quiz" role="tab">
+            🏆 <span data-i18n="tabQuiz">লাইভ কুইজ</span>
+          </button>
+        </nav>
+
+        <div class="topbar-right">
+          <span id="role-pill" class="role-pill">Connecting...</span>
+          <button id="btn-mute" class="icon-btn" title="Toggle Sound">🔊</button>
+          <button id="btn-lang" class="icon-btn" title="Switch Language">বাংলা / EN</button>
+        </div>
+      </header>
+
+      <!-- Live Room Participants & Quick Study Signals -->
+      <div class="participants-bar">
+        <div id="participants-list" class="participants-list"></div>
+        <div class="reaction-bar">
+          <button class="react-btn" data-react="✋" title="Raise Hand">✋</button>
+          <button class="react-btn" data-react="✅" title="Understood">✅</button>
+          <button class="react-btn" data-react="❓" title="Please Repeat">❓</button>
+          <button class="react-btn" data-react="👏" title="Great">👏</button>
+        </div>
+      </div>
+
+      <!-- Main Panels -->
+      <main class="main-content">
+        <!-- TAB 1: Synchronized PDF Book Reader -->
+        <section id="panel-books" class="panel active">
+          <div class="books-layout">
+            <aside class="books-sidebar">
+              <div class="sidebar-section-title" data-i18n="selectBook">বই নির্বাচন করুন</div>
+
+              <button class="book-card active" data-book="level1">
+                <img src="./assets/book-1.png" alt="Level 1 Cover" class="book-thumb" />
+                <div class="book-meta">
+                  <span class="book-badge">বুক ১ • লেভেল–১</span>
+                  <h4 data-i18n="book1Title">কুরআনের শব্দাবলি — লেভেল ১</h4>
+                  <p data-i18n="book1Desc">জোবায়ের আল মাহমুদ • ৬০০ শব্দে ৬০,০৫৬ শব্দ</p>
+                </div>
+              </button>
+
+              <button class="book-card" data-book="level2">
+                <img src="./assets/book-2.png" alt="Level 2 Cover" class="book-thumb" />
+                <div class="book-meta">
+                  <span class="book-badge">বুক ২ • লেভেল–২</span>
+                  <h4 data-i18n="book2Title">কুরআনের শব্দাবলি — লেভেল ২</h4>
+                  <p data-i18n="book2Desc">জোবায়ের আল মাহমুদ • ৯০০ শব্দে ৭,৫০০ শব্দ</p>
+                </div>
+              </button>
+
+              <label class="local-pdf-label">
+                📂 <span data-i18n="loadLocalPdf">নিজের PDF খুলুন</span>
+                <input id="local-pdf-input" type="file" accept="application/pdf" hidden />
+              </label>
+
+              <div class="sidebar-section-title" data-i18n="bookmarks">শেয়ার্ড বুকমার্ক</div>
+              <div id="bookmarks-list" class="bookmarks-list"></div>
+
+              <div class="cover-showcase">
+                <img src="./assets/books-cover.png" alt="Quranic Vocabulary Books" />
+              </div>
+            </aside>
+
+            <div class="pdf-stage-wrap">
+              <div class="pdf-toolbar">
+                <div class="toolbar-group">
+                  <button id="btn-prev-page" class="icon-btn">◀ <span data-i18n="prev">পূর্বের</span></button>
+                  <input id="page-input" class="page-input" type="number" min="1" value="1" />
+                  <span id="page-total" class="page-total">/ 1</span>
+                  <button id="btn-next-page" class="icon-btn"><span data-i18n="next">পরের</span> ▶</button>
+                </div>
+
+                <div class="toolbar-group">
+                  <button id="btn-zoom-out" class="icon-btn">−</button>
+                  <span id="zoom-label" class="page-total">100%</span>
+                  <button id="btn-zoom-in" class="icon-btn">+</button>
+                  <button id="btn-fit-width" class="icon-btn" data-i18n="fitWidth">ফিট</button>
+                </div>
+
+                <div class="toolbar-group">
+                  <button id="btn-pointer" class="icon-btn" title="Live Laser Pointer">🔴 <span data-i18n="pointer">পয়েন্টার</span></button>
+                  <button id="btn-bookmark" class="icon-btn" title="Bookmark Page">🔖</button>
+                  <button id="btn-follow-host" class="icon-btn active" title="Follow Host">🔗 <span data-i18n="followingHost">হোস্ট সিঙ্ক</span></button>
+                </div>
+              </div>
+
+              <div id="pdf-viewport" class="pdf-viewport">
+                <div id="pdf-canvas-container" class="pdf-canvas-container">
+                  <canvas id="pdf-canvas"></canvas>
+                  <div id="laser-dot" class="laser-dot"></div>
+                </div>
+                <div id="pdf-status-overlay" class="pdf-status-overlay">
+                  <div id="pdf-status-text">Loading PDF...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: Public-Domain Quranic Vocabulary Flashcards -->
+        <section id="panel-vocab" class="panel">
+          <div class="vocab-layout">
+            <div class="filter-row">
+              <select id="vocab-cat-select" class="select-input"></select>
+              <select id="vocab-lvl-select" class="select-input">
+                <option value="all">All Levels / সব লেভেল</option>
+                <option value="1">Level 1 / লেভেল ১</option>
+                <option value="2">Level 2 / লেভেল ২</option>
+              </select>
+              <input id="vocab-search" class="search-input" type="search" placeholder="Search Arabic, Bangla, English..." />
+              <span id="vocab-counter" class="page-total">1 / 120</span>
+            </div>
+
+            <div class="flashcard-stage">
+              <div id="flashcard" class="flashcard" tabindex="0">
+                <div class="card-meta-top">
+                  <span id="card-category"></span>
+                  <span id="card-freq"></span>
+                </div>
+                <div id="card-arabic" class="arabic-word">اللَّهُ</div>
+                <div id="card-pron" class="pronunciation">আল্লাহু • Allah</div>
+                <div id="card-meaning-box" class="meaning-box hidden">
+                  <div id="card-bn" class="meaning-bn">আল্লাহ</div>
+                  <div id="card-en" class="meaning-en">Allah (God)</div>
+                </div>
+                <div id="card-hint" class="card-hint" data-i18n="tapToFlip">অর্থ দেখতে কার্ডে ক্লিক করুন</div>
+              </div>
+
+              <div class="flashcard-controls">
+                <button id="btn-card-prev" class="icon-btn">◀ <span data-i18n="prev">পূর্বের</span></button>
+                <button id="btn-card-flip" class="btn-primary" data-i18n="flipCard">অর্থ দেখুন / লুকান</button>
+                <button id="btn-card-next" class="icon-btn"><span data-i18n="next">পরের</span> ▶</button>
+                <button id="btn-card-random" class="icon-btn">🎲 <span data-i18n="random">এলোমেলো</span></button>
+              </div>
+
+              <div class="mastery-row">
+                <button id="btn-know-word" class="icon-btn">✅ <span data-i18n="knowIt">জানি</span> (<span id="know-count">0</span>)</button>
+                <button id="btn-practice-word" class="icon-btn">🔁 <span data-i18n="practiceMore">আবার দেখব</span> (<span id="practice-count">0</span>)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: Live Multiplayer Quiz -->
+        <section id="panel-quiz" class="panel">
+          <div class="quiz-layout">
+            <div class="quiz-main">
+              <!-- Setup Screen -->
+              <div id="quiz-setup-view" class="quiz-setup">
+                <h2 data-i18n="quizTitle">লাইভ কুরআনিক শব্দভান্ডার কুইজ</h2>
+                <p id="quiz-setup-desc" class="page-total" data-i18n="quizDesc">
+                  রুমের সবাই একসাথে অংশ নিন — সঠিক ও দ্রুত উত্তরে বেশি পয়েন্ট!
+                </p>
+                <div class="quiz-setup-grid">
+                  <select id="quiz-cat-select" class="select-input"></select>
+                  <select id="quiz-count-select" class="select-input">
+                    <option value="5">5 Questions / ৫টি প্রশ্ন</option>
+                    <option value="10" selected>10 Questions / ১০টি প্রশ্ন</option>
+                    <option value="15">15 Questions / ১৫টি প্রশ্ন</option>
+                  </select>
+                  <select id="quiz-mode-select" class="select-input">
+                    <option value="ar2mean">Arabic → Meaning (আরবি → অর্থ)</option>
+                    <option value="mean2ar">Meaning → Arabic (অর্থ → আরবি)</option>
+                  </select>
+                </div>
+                <button id="btn-start-quiz" class="btn-primary" data-i18n="startQuiz">কুইজ শুরু করুন</button>
+                <div id="quiz-guest-wait" class="page-total" style="display:none;" data-i18n="waitHostQuiz">
+                  হোস্ট কুইজ শুরু করলে এখানে প্রশ্ন দেখা যাবে...
+                </div>
+              </div>
+
+              <!-- Active Question Screen -->
+              <div id="quiz-play-view" style="display:none; flex-direction:column; gap:14px;">
+                <div class="quiz-header">
+                  <span id="quiz-progress" class="page-total">Q 1 / 10</span>
+                  <span id="quiz-timer" class="timer-badge">15s</span>
+                  <button id="btn-end-quiz" class="icon-btn" style="display:none;" data-i18n="endQuiz">শেষ করুন</button>
+                </div>
+
+                <div class="quiz-prompt-card">
+                  <div id="quiz-prompt-sub" class="page-total"></div>
+                  <div id="quiz-prompt-main" class="arabic-word" style="font-size:46px;"></div>
+                </div>
+
+                <div id="quiz-options" class="quiz-options"></div>
+
+                <div id="quiz-reveal-bar" style="display:none; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <div id="quiz-reveal-text" style="font-size:14px; color:#a7f3d0; font-weight:600;"></div>
+                  <button id="btn-quiz-next" class="btn-primary" style="display:none;" data-i18n="nextQuestion">পরবর্তী প্রশ্ন ▶</button>
+                </div>
+              </div>
+
+              <!-- Final Summary Screen -->
+              <div id="quiz-finish-view" class="quiz-setup" style="display:none;">
+                <h2>🎉 <span data-i18n="quizFinished">কুইজ সম্পন্ন হয়েছে!</span></h2>
+                <p id="quiz-winner-text" style="font-size:15px; color:var(--gold); font-weight:600;"></p>
+                <button id="btn-quiz-restart" class="btn-primary" data-i18n="playAgain">আবার খেলুন</button>
+              </div>
+            </div>
+
+            <aside class="quiz-scoreboard">
+              <div class="sidebar-section-title">🏅 <span data-i18n="scoreboard">রুম স্কোরবোর্ড</span></div>
+              <div id="scoreboard-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- PDF.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="./js/free4talk.js"></script>
+    <script src="./js/sound.js"></script>
+    <script src="./js/vocab-data.js"></script>
+    <script src="./js/app.js"></script>
+  </body>
+</html>
