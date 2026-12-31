@@ -22,15 +22,25 @@
   const BOOKS = {
     level1: {
       id: 'level1',
-      url: './books/level-1.pdf',
+      urls: {
+        bn: './books/level-1.pdf',
+        en: './books/level-1-en.pdf',
+        ar: './books/level-1-ar.pdf',
+      },
       bn: 'কুরআনের শব্দাবলি — লেভেল ১',
       en: 'Words of Quran — Level 1',
+      ar: 'كلمات القرآن — المستوى ١',
     },
     level2: {
       id: 'level2',
-      url: './books/level-2.pdf',
+      urls: {
+        bn: './books/level-2.pdf',
+        en: './books/level-2-en.pdf',
+        ar: './books/level-2-ar.pdf',
+      },
       bn: 'কুরআনের শব্দাবলি — লেভেল ২',
       en: 'Words of Quran — Level 2',
+      ar: 'كلمات القرآن — المستوى ٢',
     },
   };
 
@@ -41,6 +51,7 @@
       tabBooks: 'বই (PDF)',
       tabVocab: 'ফ্ল্যাশকার্ড',
       tabQuiz: 'লাইভ কুইজ',
+      pdfLangLabel: 'বইয়ের ভাষা (PDF)',
       selectBook: 'বই নির্বাচন করুন',
       book1Title: 'কুরআনের শব্দাবলি — লেভেল ১',
       book1Desc: 'জোবায়ের আল মাহমুদ • ৬০০ শব্দে ৬০,০৫৬ শব্দ',
@@ -82,6 +93,7 @@
       tabBooks: 'Books (PDF)',
       tabVocab: 'Flashcards',
       tabQuiz: 'Live Quiz',
+      pdfLangLabel: 'PDF Language',
       selectBook: 'Select Book',
       book1Title: 'Words of Quran — Level 1',
       book1Desc: 'Jobayer Al Mahmud • 600 core words (60,056 occurrences)',
@@ -130,6 +142,7 @@
 
     // Book / PDF state (continuous vertical scroll)
     bookId: 'level1',
+    pdfLang: 'bn', // 'bn' | 'en' | 'ar'
     hostBookId: 'level1',
     pageNum: 1,
     hostPageNum: 1,
@@ -397,11 +410,13 @@
 
     setPdfOverlay(true, t('loadingPdf'));
     try {
-      let pdfDoc = state.pdfDocCache[bookId];
+      const pdfUrl = (book.urls && book.urls[state.pdfLang]) || book.urls.bn;
+      const cacheKey = `${bookId}:${state.pdfLang}`;
+      let pdfDoc = state.pdfDocCache[cacheKey];
       if (!pdfDoc) {
-        const loadingTask = window.pdfjsLib.getDocument(book.url);
+        const loadingTask = window.pdfjsLib.getDocument(pdfUrl);
         pdfDoc = await loadingTask.promise;
-        state.pdfDocCache[bookId] = pdfDoc;
+        state.pdfDocCache[cacheKey] = pdfDoc;
       }
       state.currentPdfDoc = pdfDoc;
       state.totalPages = pdfDoc.numPages;
@@ -1392,6 +1407,21 @@
         sound.playNotify();
         showToast(emoji, bridge.me ? bridge.me.id : null);
         bridge.broadcastTcp({ type: 'REACTION', emoji });
+      });
+    });
+
+    // Book language pills (Bengali / English / Arabic separate PDFs)
+    document.querySelectorAll('.lang-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const nextLang = pill.dataset.pdfLang;
+        if (!nextLang || nextLang === state.pdfLang) return;
+        state.pdfLang = nextLang;
+        document.querySelectorAll('.lang-pill').forEach((p) => {
+          p.classList.toggle('active', p.dataset.pdfLang === nextLang);
+        });
+        if (state.bookId !== 'local') {
+          loadBook(state.bookId, 1, true);
+        }
       });
     });
 

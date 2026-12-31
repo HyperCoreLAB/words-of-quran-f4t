@@ -329,6 +329,39 @@ body {
   color: var(--gold);
 }
 
+.pdf-lang-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.lang-pill {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.lang-pill:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.lang-pill.active {
+  background: var(--gold);
+  color: #0b1614;
+  border-color: var(--gold);
+}
+
 .book-card {
   display: flex;
   gap: 10px;
