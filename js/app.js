@@ -242,6 +242,7 @@
     basePageWidth: 414,
     basePageHeight: 630,
     isProgrammaticScroll: false,
+    programmaticScrollTimer: null,
     lastScrollTop: 0,
     lastScrollSentAt: 0,
     scrollSettleTimer: null,
@@ -868,13 +869,14 @@
     const vp = $('pdf-viewport');
     const maxScroll = Math.max(1, vp.scrollHeight - vp.clientHeight);
     state.isProgrammaticScroll = true;
+    clearTimeout(state.programmaticScrollTimer);
     vp.scrollTop = Math.round(Math.max(0, Math.min(1, ratio)) * maxScroll);
-    setTimeout(() => {
+    state.pageNum = detectVisiblePage();
+    $('page-input').value = state.pageNum;
+    state.programmaticScrollTimer = setTimeout(() => {
       state.isProgrammaticScroll = false;
-      state.pageNum = detectVisiblePage();
-      $('page-input').value = state.pageNum;
       scheduleVisibleWindowRender(state.scale);
-    }, 120);
+    }, 300);
   }
 
   // O(1) math — zero layout reflow during scroll!
@@ -1518,15 +1520,18 @@
         break;
 
       case 'BOOK_SCROLL':
-        if (!state.inReader) return;
-        if (data.bookId && data.bookId !== state.bookId) return;
         if (typeof data.pageNum === 'number') state.hostPageNum = data.pageNum;
         if (typeof data.scrollRatio === 'number') {
           state.hostScrollRatio = data.scrollRatio;
+          if (!state.inReader || (data.bookId && data.bookId !== state.bookId)) {
+            if (data.bookId && BOOKS[data.bookId]) {
+              closeModal('modal-welcome');
+              loadBook(data.bookId, state.hostPageNum, true, state.hostScrollRatio);
+            }
+            return;
+          }
           if (state.followHost) {
             applyScrollRatio(data.scrollRatio);
-            state.pageNum = state.hostPageNum;
-            $('page-input').value = state.pageNum;
           } else {
             updateFollowButtonUI();
           }
@@ -1874,9 +1879,9 @@
         state.hostPageNum = state.pageNum;
         state.hostScrollRatio = ratio;
         const now = Date.now();
-        if (now - state.lastScrollSentAt >= 250 && state.bookId !== 'local') {
+        if (now - state.lastScrollSentAt >= 200 && state.bookId !== 'local') {
           state.lastScrollSentAt = now;
-          bridge.broadcastUdp({
+          bridge.broadcastTcp({
             type: 'BOOK_SCROLL',
             bookId: state.bookId,
             pageNum: state.pageNum,
@@ -1887,7 +1892,7 @@
         state.scrollSettleTimer = setTimeout(() => {
           scheduleVisibleWindowRender(state.scale);
           broadcastBookState();
-        }, 450);
+        }, 420);
       });
     }, { passive: true });
 
