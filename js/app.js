@@ -1741,9 +1741,10 @@
         switchTab(btn.dataset.tab);
       });
     });
-    $('btn-hero-quiz').addEventListener('click', () => {
-      switchTab('quiz');
-    });
+    const heroQuizBtn = $('btn-hero-quiz');
+    if (heroQuizBtn) {
+      heroQuizBtn.addEventListener('click', () => switchTab('quiz'));
+    }
 
     // Back to Library (broadcasts to room)
     const goBackToLibrary = () => {

@@ -13,7 +13,7 @@
       href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./css/style.css?v=20261231j" />
+    <link rel="stylesheet" href="./css/style.css?v=20261231k" />
   </head>
   <body>
     <div class="ios-ambient"></div>
@@ -42,9 +42,13 @@
             </button>
           </nav>
 
-          <!-- Right Side of Centered Header: Books Pop-up + Live Avatars + Room Chat + Language/Settings -->
+          <!-- Right Side of Centered Header: Books + Local PDF + Live Avatars + Language/Settings -->
           <div class="header-right">
-            <button id="btn-header-books" class="ios-pill-btn" title="Books &amp; Library Options">📚</button>
+            <button id="btn-header-books" class="ios-pill-btn" title="Books">📚</button>
+            <label class="ios-pill-btn" title="Open Local PDF" style="cursor:pointer;">
+              📂
+              <input id="local-pdf-input-shelf" type="file" accept="application/pdf" hidden />
+            </label>
             <button id="btn-open-participants" class="header-avatars" title="Room Participants">
               <span id="role-dot" class="role-dot"></span>
               <span id="header-avatar-strip" style="display:inline-flex; gap:3px; align-items:center;"></span>
@@ -63,20 +67,6 @@
         <section id="panel-books" class="panel active">
           <!-- Books Library Shelf (English first, then Arabic, then Bengali) -->
           <div id="books-library-view" class="library-view">
-            <div class="library-hero ios-glass">
-              <div>
-                <h1 data-i18n="libraryHeroTitle">Words of Quran — Library</h1>
-                <p data-i18n="libraryHeroSub">Choose a book thumbnail to open the full-screen synced PDF reader, or jump straight into the Quiz.</p>
-              </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button id="btn-hero-quiz" class="ios-pill-btn active">🏆 <span data-i18n="tabQuiz">Quiz</span></button>
-                <label class="ios-pill-btn" style="cursor:pointer;">
-                  📂 <span data-i18n="loadLocalPdf">Open Local PDF</span>
-                  <input id="local-pdf-input-shelf" type="file" accept="application/pdf" hidden />
-                </label>
-              </div>
-            </div>
-
             <!-- English Edition First (Default) -->
             <div class="library-section">
               <div class="library-section-header">
@@ -432,9 +422,9 @@
 
     <!-- PDF.js CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="./js/free4talk.js?v=20261231d"></script>
-    <script src="./js/sound.js?v=20261231d"></script>
-    <script src="./js/vocab-data.js?v=20261231d"></script>
-    <script src="./js/app.js?v=20261231d"></script>
+    <script src="./js/free4talk.js?v=20261231k"></script>
+    <script src="./js/sound.js?v=20261231k"></script>
+    <script src="./js/vocab-data.js?v=20261231k"></script>
+    <script src="./js/app.js?v=20261231k"></script>
   </body>
 </html>
