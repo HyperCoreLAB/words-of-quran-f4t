@@ -21,8 +21,8 @@
     level1: {
       id: 'level1',
       urls: {
-        en: './books/level-1-en.pdf?v=20261231p',
-        ar: './books/level-1-ar.pdf?v=20261231p',
+        en: './books/level-1-en.pdf?v=20261231q',
+        ar: './books/level-1-ar.pdf?v=20261231q',
         bn: './books/level-1.pdf',
       },
       en: 'Words of Quran — Level 1',
@@ -35,8 +35,8 @@
     level2: {
       id: 'level2',
       urls: {
-        en: './books/level-2-en.pdf?v=20261231p',
-        ar: './books/level-2-ar.pdf?v=20261231p',
+        en: './books/level-2-en.pdf?v=20261231q',
+        ar: './books/level-2-ar.pdf?v=20261231q',
         bn: './books/level-2.pdf',
       },
       en: 'Words of Quran — Level 2',
