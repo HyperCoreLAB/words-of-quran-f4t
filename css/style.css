@@ -522,7 +522,7 @@ body.hud-hidden #bottomFooterWrap {
 
 .library-section {
   width: 100%;
-  max-width: 980px;
+  max-width: 1120px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -536,17 +536,18 @@ body.hud-hidden #bottomFooterWrap {
 }
 
 .library-section-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--gold);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .book-shelf-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(152px, 180px));
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
   gap: 16px;
+  width: 100%;
 }
 
 .shelf-card {

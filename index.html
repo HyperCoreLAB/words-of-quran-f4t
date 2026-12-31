@@ -13,7 +13,7 @@
       href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./css/style.css?v=20261231k" />
+    <link rel="stylesheet" href="./css/style.css?v=20261231l" />
   </head>
   <body>
     <div class="ios-ambient"></div>
@@ -65,72 +65,68 @@
       <main class="main-content">
         <!-- TAB 1: Library Shelf + Full-Screen Continuous Scroll PDF Reader (No Sidebar) -->
         <section id="panel-books" class="panel active">
-          <!-- Books Library Shelf (English first, then Arabic, then Bengali) -->
+          <!-- Unified Bookshelf Grid (All 6 Books side-by-side — zero wasted space) -->
           <div id="books-library-view" class="library-view">
-            <!-- English Edition First (Default) -->
             <div class="library-section">
-              <div class="library-section-header">
-                <span class="library-section-title">🇬🇧 English</span>
-              </div>
               <div class="book-shelf-grid">
                 <button class="shelf-card" data-open-book="level1" data-open-lang="en">
                   <img src="./assets/book-1-en.png?v=20261231i" alt="Words of Quran Level 1" class="shelf-thumb" />
                   <div class="shelf-info">
                     <h3>Level 1</h3>
-                    <div class="shelf-tags"><span class="shelf-tag gold">10p</span></div>
+                    <div class="shelf-tags">
+                      <span class="shelf-tag">EN</span>
+                      <span class="shelf-tag gold">10p</span>
+                    </div>
                   </div>
                 </button>
                 <button class="shelf-card" data-open-book="level2" data-open-lang="en">
                   <img src="./assets/book-2-en.png?v=20261231i" alt="Words of Quran Level 2" class="shelf-thumb" />
                   <div class="shelf-info">
                     <h3>Level 2</h3>
-                    <div class="shelf-tags"><span class="shelf-tag gold">8p</span></div>
+                    <div class="shelf-tags">
+                      <span class="shelf-tag">EN</span>
+                      <span class="shelf-tag gold">8p</span>
+                    </div>
                   </div>
                 </button>
-              </div>
-            </div>
-
-            <!-- Arabic Edition -->
-            <div class="library-section">
-              <div class="library-section-header">
-                <span class="library-section-title">🇸🇦 العربية</span>
-              </div>
-              <div class="book-shelf-grid">
                 <button class="shelf-card" data-open-book="level1" data-open-lang="ar" dir="rtl">
                   <img src="./assets/book-1-ar.png?v=20261231i" alt="كلمات القرآن المستوى الأول" class="shelf-thumb" />
                   <div class="shelf-info">
                     <h3>المستوى ١</h3>
-                    <div class="shelf-tags"><span class="shelf-tag gold">١٠ صفحات</span></div>
+                    <div class="shelf-tags">
+                      <span class="shelf-tag">العربية</span>
+                      <span class="shelf-tag gold">١٠ صفحات</span>
+                    </div>
                   </div>
                 </button>
                 <button class="shelf-card" data-open-book="level2" data-open-lang="ar" dir="rtl">
                   <img src="./assets/book-2-ar.png?v=20261231i" alt="كلمات القرآن المستوى الثاني" class="shelf-thumb" />
                   <div class="shelf-info">
                     <h3>المستوى ٢</h3>
-                    <div class="shelf-tags"><span class="shelf-tag gold">٧ صفحات</span></div>
+                    <div class="shelf-tags">
+                      <span class="shelf-tag">العربية</span>
+                      <span class="shelf-tag gold">٧ صفحات</span>
+                    </div>
                   </div>
                 </button>
-              </div>
-            </div>
-
-            <!-- Bengali Edition -->
-            <div class="library-section">
-              <div class="library-section-header">
-                <span class="library-section-title">🇧🇩 বাংলা</span>
-              </div>
-              <div class="book-shelf-grid">
                 <button class="shelf-card" data-open-book="level1" data-open-lang="bn">
                   <img src="./assets/book-1.png?v=20261231i" alt="কুরআনের শব্দাবলি লেভেল ১" class="shelf-thumb" />
                   <div class="shelf-info">
                     <h3>লেভেল ১</h3>
-                    <div class="shelf-tags"><span class="shelf-tag gold">106p</span></div>
+                    <div class="shelf-tags">
+                      <span class="shelf-tag">বাংলা</span>
+                      <span class="shelf-tag gold">106p</span>
+                    </div>
                   </div>
                 </button>
                 <button class="shelf-card" data-open-book="level2" data-open-lang="bn">
                   <img src="./assets/book-2.png?v=20261231i" alt="কুরআনের শব্দাবলি লেভেল ২" class="shelf-thumb" />
                   <div class="shelf-info">
                     <h3>লেভেল ২</h3>
-                    <div class="shelf-tags"><span class="shelf-tag gold">138p</span></div>
+                    <div class="shelf-tags">
+                      <span class="shelf-tag">বাংলা</span>
+                      <span class="shelf-tag gold">138p</span>
+                    </div>
                   </div>
                 </button>
               </div>
