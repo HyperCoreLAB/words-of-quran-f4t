@@ -362,7 +362,7 @@
       state.quiz.active && state.quiz.revealed ? 'inline-flex' : 'none';
     $('btn-quiz-restart').style.display = 'inline-flex';
 
-    $('btn-pointer').style.display = 'inline-flex';
+    if ($('btn-pointer')) $('btn-pointer').style.display = 'inline-flex';
     $('btn-open-books').style.display = 'inline-flex';
     if ($('btn-header-books')) $('btn-header-books').style.display = 'inline-flex';
     if ($('btn-back-library')) $('btn-back-library').style.display = 'inline-flex';
@@ -1818,10 +1818,12 @@
     });
 
     // Reactions popover
-    $('btn-toggle-reactions').addEventListener('click', (e) => {
-      e.stopPropagation();
-      $('reactions-popover').classList.toggle('open');
-    });
+    if ($('btn-toggle-reactions')) {
+      $('btn-toggle-reactions').addEventListener('click', (e) => {
+        e.stopPropagation();
+        $('reactions-popover').classList.toggle('open');
+      });
+    }
 
     document.querySelectorAll('.react-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1964,14 +1966,16 @@
       }
     });
 
-    // Laser pointer (Host only, throttled UDP)
-    $('btn-pointer').addEventListener('click', () => {
-      state.pointerEnabled = !state.pointerEnabled;
-      $('btn-pointer').classList.toggle('active', state.pointerEnabled);
-      $('pdf-pages-container')
-        .querySelectorAll('.pdf-page-slot')
-        .forEach((s) => s.classList.toggle('pointer-active', state.pointerEnabled));
-    });
+    // Laser pointer
+    if ($('btn-pointer')) {
+      $('btn-pointer').addEventListener('click', () => {
+        state.pointerEnabled = !state.pointerEnabled;
+        $('btn-pointer').classList.toggle('active', state.pointerEnabled);
+        $('pdf-pages-container')
+          .querySelectorAll('.pdf-page-slot')
+          .forEach((s) => s.classList.toggle('pointer-active', state.pointerEnabled));
+      });
+    }
 
     const sendLaser = (targetEl, clientX, clientY) => {
       if (!state.pointerEnabled) return;
