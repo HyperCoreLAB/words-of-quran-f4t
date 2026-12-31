@@ -87,6 +87,18 @@ body.is-guest .host-only {
   display: none !important;
 }
 
+/* Only Host scrolls the PDF; Guests watch Host's scroll smoothly in real time */
+body.is-guest #pdf-viewport {
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  touch-action: pinch-zoom;
+}
+
+body.is-guest #page-input {
+  pointer-events: none;
+  opacity: 0.75;
+}
+
 /* iOS 27 Ambient Background Mesh */
 .ios-ambient {
   position: fixed;

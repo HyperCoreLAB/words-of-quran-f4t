@@ -914,6 +914,7 @@
   }
 
   function broadcastBookState() {
+    if (!bridge.isEffectiveHost()) return;
     if (state.bookId === 'local') return;
     bridge.broadcastTcp({
       type: 'BOOK_STATE',
@@ -1489,6 +1490,7 @@
         break;
 
       case 'BOOK_STATE':
+        if (from !== hostId) return;
         closeModal('modal-welcome');
         {
           const langChanged =
@@ -1520,6 +1522,7 @@
         break;
 
       case 'BOOK_SCROLL':
+        if (from !== hostId) return;
         if (typeof data.pageNum === 'number') state.hostPageNum = data.pageNum;
         if (typeof data.scrollRatio === 'number') {
           state.hostScrollRatio = data.scrollRatio;
@@ -1530,11 +1533,8 @@
             }
             return;
           }
-          if (state.followHost) {
-            applyScrollRatio(data.scrollRatio);
-          } else {
-            updateFollowButtonUI();
-          }
+          applyScrollRatio(data.scrollRatio);
+          updateFollowButtonUI();
         }
         break;
 
@@ -1837,8 +1837,11 @@
       });
     });
 
-    // PDF continuous scroll + Apple iOS 27 scroll-triggered HUD auto-hide
-    $('page-input').addEventListener('change', (e) => scrollToPage(e.target.value));
+    // PDF continuous scroll (Host-only scroll control; Guests follow Host in real time)
+    $('page-input').addEventListener('change', (e) => {
+      if (!bridge.isEffectiveHost()) return;
+      scrollToPage(e.target.value);
+    });
 
     $('pdf-viewport').addEventListener('scroll', () => {
       if (!state.currentPdfDoc || state.scrollRafPending) return;
@@ -1875,6 +1878,7 @@
         }
         if (state.isProgrammaticScroll) return;
 
+        if (!bridge.isEffectiveHost()) return;
         const ratio = getScrollRatio();
         state.hostPageNum = state.pageNum;
         state.hostScrollRatio = ratio;
