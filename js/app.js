@@ -48,6 +48,7 @@
       book2Desc: 'জোবায়ের আল মাহমুদ • ৯০০ শব্দে ৭,৫০০ শব্দ',
       loadLocalPdf: 'নিজের PDF খুলুন',
       bookmarks: 'শেয়ার্ড বুকমার্ক',
+      pageLabel: 'পৃষ্ঠা',
       prev: 'পূর্বের',
       next: 'পরের',
       fitWidth: 'ফিট',
@@ -88,6 +89,7 @@
       book2Desc: 'Jobayer Al Mahmud • 900 words (7,500 occurrences)',
       loadLocalPdf: 'Open Local PDF',
       bookmarks: 'Shared Bookmarks',
+      pageLabel: 'Page',
       prev: 'Prev',
       next: 'Next',
       fitWidth: 'Fit',
@@ -126,21 +128,28 @@
     activeTab: 'books',
     knownParticipants: new Set(),
 
-    // Book / PDF state
+    // Book / PDF state (continuous vertical scroll)
     bookId: 'level1',
     hostBookId: 'level1',
     pageNum: 1,
     hostPageNum: 1,
+    hostScrollRatio: 0,
     totalPages: 1,
     scale: 1.15,
     fitWidth: true,
     followHost: true,
     pointerEnabled: false,
-    bookmarks: [], // [{ bookId, page, label }]
+    bookmarks: [], // [{ bookId, page }]
     pdfDocCache: {},
     currentPdfDoc: null,
-    renderingPage: false,
-    pendingPage: null,
+    pageObserver: null,
+    renderedPages: new Set(),
+    renderingPages: new Set(),
+    basePageWidth: 414,
+    basePageHeight: 630,
+    isProgrammaticScroll: false,
+    lastScrollSentAt: 0,
+    scrollSettleTimer: null,
     lastLaserSentAt: 0,
     laserHideTimer: null,
 
@@ -329,7 +338,7 @@
     });
 
     if (tab === 'books' && state.currentPdfDoc) {
-      renderPdfPage(state.pageNum);
+      rebuildPdfPages(state.pageNum);
     }
 
     if (!fromNetwork && bridge.isEffectiveHost()) {
@@ -367,7 +376,7 @@
     });
   }
 
-  async function loadBook(bookId, targetPage = 1, fromNetwork = false) {
+  async function loadBook(bookId, targetPage = 1, fromNetwork = false, targetScrollRatio = null) {
     const book = BOOKS[bookId];
     if (!book) return;
 
@@ -375,6 +384,9 @@
     if (bridge.isEffectiveHost() || fromNetwork) {
       state.hostBookId = bookId;
       state.hostPageNum = targetPage;
+      if (typeof targetScrollRatio === 'number') {
+        state.hostScrollRatio = targetScrollRatio;
+      }
     }
     highlightActiveBookCard();
 
@@ -396,11 +408,17 @@
       $('page-total').textContent = `/ ${state.totalPages}`;
       $('page-input').max = state.totalPages;
 
+      const firstPage = await pdfDoc.getPage(1);
+      const unscaled = firstPage.getViewport({ scale: 1 });
+      state.basePageWidth = unscaled.width;
+      state.basePageHeight = unscaled.height;
+
       const clamped = Math.max(1, Math.min(targetPage, state.totalPages));
       state.pageNum = clamped;
       $('page-input').value = clamped;
       setPdfOverlay(false);
-      await renderPdfPage(clamped);
+
+      rebuildPdfPages(clamped, targetScrollRatio);
 
       if (!fromNetwork && bridge.isEffectiveHost()) {
         broadcastBookState();
@@ -424,8 +442,14 @@
       state.pageNum = 1;
       $('page-total').textContent = `/ ${state.totalPages}`;
       $('page-input').value = 1;
+
+      const firstPage = await pdfDoc.getPage(1);
+      const unscaled = firstPage.getViewport({ scale: 1 });
+      state.basePageWidth = unscaled.width;
+      state.basePageHeight = unscaled.height;
+
       setPdfOverlay(false);
-      await renderPdfPage(1);
+      rebuildPdfPages(1);
       showToast(`📂 ${file.name}`);
     } catch (err) {
       console.error('Local PDF error:', err);
@@ -433,71 +457,173 @@
     }
   }
 
-  async function renderPdfPage(num) {
-    if (!state.currentPdfDoc) return;
-    if (state.renderingPage) {
-      state.pendingPage = num;
-      return;
+  function computePdfScale() {
+    const viewportEl = $('pdf-viewport');
+    let targetScale = state.scale;
+    if (state.fitWidth) {
+      const availW = Math.max(240, viewportEl.clientWidth - 40);
+      targetScale = Math.min(2.2, Math.max(0.55, availW / state.basePageWidth));
+      state.scale = targetScale;
     }
-    state.renderingPage = true;
+    $('zoom-label').textContent = `${Math.round(targetScale * 100)}%`;
+    return targetScale;
+  }
+
+  function rebuildPdfPages(scrollToPageNum = 1, scrollRatio = null) {
+    if (!state.currentPdfDoc) return;
+    const container = $('pdf-pages-container');
+    const viewportEl = $('pdf-viewport');
+
+    if (state.pageObserver) {
+      state.pageObserver.disconnect();
+      state.pageObserver = null;
+    }
+    state.renderedPages.clear();
+    state.renderingPages.clear();
+    container.innerHTML = '';
+
+    const scale = computePdfScale();
+    const slotW = Math.floor(state.basePageWidth * scale);
+    const slotH = Math.floor(state.basePageHeight * scale);
+
+    const frag = document.createDocumentFragment();
+    for (let i = 1; i <= state.totalPages; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'pdf-page-slot' + (state.pointerEnabled ? ' pointer-active' : '');
+      slot.dataset.page = String(i);
+      slot.style.width = `${slotW}px`;
+      slot.style.height = `${slotH}px`;
+
+      const ph = document.createElement('span');
+      ph.className = 'pdf-page-placeholder';
+      ph.textContent = `${i} / ${state.totalPages}`;
+
+      const badge = document.createElement('span');
+      badge.className = 'pdf-page-badge';
+      badge.textContent = `${i}`;
+
+      slot.appendChild(ph);
+      slot.appendChild(badge);
+      frag.appendChild(slot);
+    }
+    container.appendChild(frag);
+
+    state.pageObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const pNum = Number(entry.target.dataset.page);
+            if (pNum) renderPdfPageSlot(pNum, entry.target, scale);
+          }
+        });
+      },
+      { root: viewportEl, rootMargin: '700px 0px' }
+    );
+
+    container.querySelectorAll('.pdf-page-slot').forEach((slot) => {
+      state.pageObserver.observe(slot);
+    });
+
+    if (typeof scrollRatio === 'number') {
+      applyScrollRatio(scrollRatio);
+    } else if (scrollToPageNum > 1) {
+      scrollToPage(scrollToPageNum, true);
+    } else {
+      viewportEl.scrollTop = 0;
+    }
+  }
+
+  async function renderPdfPageSlot(pageNum, slot, scale) {
+    if (!state.currentPdfDoc || !slot) return;
+    if (state.renderedPages.has(pageNum) || state.renderingPages.has(pageNum)) return;
+    state.renderingPages.add(pageNum);
+
     try {
-      const page = await state.currentPdfDoc.getPage(num);
-      const viewportEl = $('pdf-viewport');
-      const unscaled = page.getViewport({ scale: 1 });
-
-      let targetScale = state.scale;
-      if (state.fitWidth) {
-        const availW = Math.max(260, viewportEl.clientWidth - 40);
-        targetScale = Math.min(2.2, Math.max(0.55, availW / unscaled.width));
-        state.scale = targetScale;
-      }
-
+      const page = await state.currentPdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale });
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const viewport = page.getViewport({ scale: targetScale });
-      const canvas = $('pdf-canvas');
-      const ctx = canvas.getContext('2d');
 
+      const canvas = document.createElement('canvas');
       canvas.width = Math.floor(viewport.width * dpr);
       canvas.height = Math.floor(viewport.height * dpr);
       canvas.style.width = `${Math.floor(viewport.width)}px`;
       canvas.style.height = `${Math.floor(viewport.height)}px`;
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      slot.style.width = `${Math.floor(viewport.width)}px`;
+      slot.style.height = `${Math.floor(viewport.height)}px`;
 
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       await page.render({ canvasContext: ctx, viewport }).promise;
-      $('zoom-label').textContent = `${Math.round(targetScale * 100)}%`;
-      $('page-input').value = num;
+
+      if (!slot.isConnected) return;
+      const ph = slot.querySelector('.pdf-page-placeholder');
+      if (ph) ph.remove();
+      slot.insertBefore(canvas, slot.firstChild);
+      state.renderedPages.add(pageNum);
     } catch (err) {
-      console.error('Render page error:', err);
+      console.error(`Render page ${pageNum} error:`, err);
     } finally {
-      state.renderingPage = false;
-      if (state.pendingPage !== null) {
-        const next = state.pendingPage;
-        state.pendingPage = null;
-        renderPdfPage(next);
-      }
+      state.renderingPages.delete(pageNum);
     }
   }
 
-  function goToPage(num, fromNetwork = false) {
+  function getScrollRatio() {
+    const vp = $('pdf-viewport');
+    const maxScroll = Math.max(1, vp.scrollHeight - vp.clientHeight);
+    return Math.max(0, Math.min(1, vp.scrollTop / maxScroll));
+  }
+
+  function applyScrollRatio(ratio) {
+    const vp = $('pdf-viewport');
+    const maxScroll = Math.max(0, vp.scrollHeight - vp.clientHeight);
+    state.isProgrammaticScroll = true;
+    vp.scrollTop = Math.round(Math.max(0, Math.min(1, ratio)) * maxScroll);
+    setTimeout(() => {
+      state.isProgrammaticScroll = false;
+    }, 120);
+  }
+
+  function detectVisiblePage() {
+    const vp = $('pdf-viewport');
+    const vpTop = vp.scrollTop + vp.clientHeight * 0.28;
+    const slots = $('pdf-pages-container').children;
+    if (!slots.length) return 1;
+
+    let current = 1;
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i];
+      if (slot.offsetTop <= vpTop) {
+        current = i + 1;
+      } else {
+        break;
+      }
+    }
+    return current;
+  }
+
+  function scrollToPage(num, fromNetwork = false) {
     if (!state.currentPdfDoc) return;
     const clamped = Math.max(1, Math.min(Number(num) || 1, state.totalPages));
-    if (clamped === state.pageNum && !fromNetwork) return;
+    const slot = $('pdf-pages-container').querySelector(`.pdf-page-slot[data-page="${clamped}"]`);
+    if (slot) {
+      state.isProgrammaticScroll = true;
+      $('pdf-viewport').scrollTo({ top: Math.max(0, slot.offsetTop - 12), behavior: fromNetwork ? 'auto' : 'smooth' });
+      setTimeout(() => {
+        state.isProgrammaticScroll = false;
+      }, 350);
+    }
 
     state.pageNum = clamped;
+    $('page-input').value = clamped;
+
     if (bridge.isEffectiveHost()) {
       state.hostPageNum = clamped;
       broadcastBookState();
-    } else if (!fromNetwork) {
-      // Guest manually navigated -> temporarily unfollow host
-      if (clamped !== state.hostPageNum) {
-        state.followHost = false;
-        updateFollowButtonUI();
-      }
+    } else if (!fromNetwork && clamped !== state.hostPageNum) {
+      state.followHost = false;
+      updateFollowButtonUI();
     }
-
-    sound.playPageTurn();
-    renderPdfPage(clamped);
   }
 
   function broadcastBookState() {
@@ -507,6 +633,7 @@
       type: 'BOOK_STATE',
       bookId: state.bookId,
       pageNum: state.pageNum,
+      scrollRatio: getScrollRatio(),
     });
   }
 
@@ -531,15 +658,25 @@
         if (bm.bookId !== state.bookId) {
           loadBook(bm.bookId, bm.page);
         } else {
-          goToPage(bm.page);
+          scrollToPage(bm.page);
         }
       });
       list.appendChild(item);
     });
   }
 
-  function showLaserDot(nx, ny) {
-    const dot = $('laser-dot');
+  function showLaserDot(pageNum, nx, ny) {
+    const slot = $('pdf-pages-container').querySelector(`.pdf-page-slot[data-page="${pageNum}"]`);
+    if (!slot) return;
+    let dot = document.getElementById('laser-dot');
+    if (!dot) {
+      dot = document.createElement('div');
+      dot.id = 'laser-dot';
+      dot.className = 'laser-dot';
+    }
+    if (dot.parentElement !== slot) {
+      slot.appendChild(dot);
+    }
     dot.style.left = `${(nx * 100).toFixed(2)}%`;
     dot.style.top = `${(ny * 100).toFixed(2)}%`;
     dot.style.display = 'block';
@@ -970,6 +1107,7 @@
       activeTab: state.activeTab,
       bookId: state.bookId === 'local' ? 'level1' : state.bookId,
       pageNum: state.pageNum,
+      scrollRatio: getScrollRatio(),
       bookmarks: state.bookmarks,
       vocabWordId: currentWord ? currentWord.id : 1,
       vocabFlipped: state.vocabFlipped,
@@ -1001,8 +1139,9 @@
         }
         state.hostBookId = data.bookId || 'level1';
         state.hostPageNum = data.pageNum || 1;
+        state.hostScrollRatio = typeof data.scrollRatio === 'number' ? data.scrollRatio : 0;
         if (state.followHost) {
-          loadBook(state.hostBookId, state.hostPageNum, true);
+          loadBook(state.hostBookId, state.hostPageNum, true, state.hostScrollRatio);
         }
         if (data.vocabWordId) {
           const idx = state.vocabFiltered.findIndex((w) => w.id === data.vocabWordId);
@@ -1036,20 +1175,48 @@
         if (from !== hostId) return;
         state.hostBookId = data.bookId || state.hostBookId;
         state.hostPageNum = data.pageNum || 1;
+        if (typeof data.scrollRatio === 'number') {
+          state.hostScrollRatio = data.scrollRatio;
+        }
         if (state.followHost) {
           if (state.hostBookId !== state.bookId) {
-            loadBook(state.hostBookId, state.hostPageNum, true);
+            loadBook(state.hostBookId, state.hostPageNum, true, state.hostScrollRatio);
+          } else if (typeof data.scrollRatio === 'number') {
+            applyScrollRatio(data.scrollRatio);
+            state.pageNum = state.hostPageNum;
+            $('page-input').value = state.pageNum;
           } else {
-            goToPage(state.hostPageNum, true);
+            scrollToPage(state.hostPageNum, true);
           }
         } else {
           updateFollowButtonUI();
         }
         break;
 
+      case 'BOOK_SCROLL':
+        if (from !== hostId) return;
+        if (data.bookId && data.bookId !== state.bookId) return;
+        if (typeof data.pageNum === 'number') state.hostPageNum = data.pageNum;
+        if (typeof data.scrollRatio === 'number') {
+          state.hostScrollRatio = data.scrollRatio;
+          if (state.followHost) {
+            applyScrollRatio(data.scrollRatio);
+            state.pageNum = state.hostPageNum;
+            $('page-input').value = state.pageNum;
+          } else {
+            updateFollowButtonUI();
+          }
+        }
+        break;
+
       case 'LASER_POS':
-        if (from === hostId && typeof data.x === 'number' && typeof data.y === 'number') {
-          showLaserDot(data.x, data.y);
+        if (
+          from === hostId &&
+          typeof data.page === 'number' &&
+          typeof data.x === 'number' &&
+          typeof data.y === 'number'
+        ) {
+          showLaserDot(data.page, data.x, data.y);
         }
         break;
 
@@ -1242,24 +1409,58 @@
       if (file) loadLocalPdfFile(file);
     });
 
-    // PDF navigation & zoom
-    $('btn-prev-page').addEventListener('click', () => goToPage(state.pageNum - 1));
-    $('btn-next-page').addEventListener('click', () => goToPage(state.pageNum + 1));
-    $('page-input').addEventListener('change', (e) => goToPage(e.target.value));
+    // PDF continuous scroll & zoom
+    $('page-input').addEventListener('change', (e) => scrollToPage(e.target.value));
+
+    $('pdf-viewport').addEventListener('scroll', () => {
+      if (!state.currentPdfDoc) return;
+      const visiblePage = detectVisiblePage();
+      if (visiblePage !== state.pageNum) {
+        state.pageNum = visiblePage;
+        $('page-input').value = visiblePage;
+      }
+      if (state.isProgrammaticScroll) return;
+
+      const ratio = getScrollRatio();
+      if (bridge.isEffectiveHost()) {
+        state.hostPageNum = state.pageNum;
+        state.hostScrollRatio = ratio;
+        const now = Date.now();
+        if (now - state.lastScrollSentAt >= 80 && state.bookId !== 'local') {
+          state.lastScrollSentAt = now;
+          bridge.broadcastUdp({
+            type: 'BOOK_SCROLL',
+            bookId: state.bookId,
+            pageNum: state.pageNum,
+            scrollRatio: ratio,
+          });
+        }
+        clearTimeout(state.scrollSettleTimer);
+        state.scrollSettleTimer = setTimeout(() => {
+          broadcastBookState();
+        }, 250);
+      } else if (state.followHost && Math.abs(ratio - state.hostScrollRatio) > 0.015) {
+        state.followHost = false;
+        updateFollowButtonUI();
+      }
+    });
 
     $('btn-zoom-in').addEventListener('click', () => {
       state.fitWidth = false;
+      const ratio = getScrollRatio();
       state.scale = Math.min(2.5, state.scale + 0.15);
-      renderPdfPage(state.pageNum);
+      rebuildPdfPages(state.pageNum, ratio);
     });
     $('btn-zoom-out').addEventListener('click', () => {
       state.fitWidth = false;
+      const ratio = getScrollRatio();
       state.scale = Math.max(0.5, state.scale - 0.15);
-      renderPdfPage(state.pageNum);
+      rebuildPdfPages(state.pageNum, ratio);
     });
     $('btn-fit-width').addEventListener('click', () => {
       state.fitWidth = true;
-      renderPdfPage(state.pageNum);
+      const ratio = getScrollRatio();
+      rebuildPdfPages(state.pageNum, ratio);
     });
 
     // Follow host toggle
@@ -1268,9 +1469,11 @@
       updateFollowButtonUI();
       if (state.followHost) {
         if (state.hostBookId !== state.bookId) {
-          loadBook(state.hostBookId, state.hostPageNum, true);
+          loadBook(state.hostBookId, state.hostPageNum, true, state.hostScrollRatio);
         } else {
-          goToPage(state.hostPageNum, true);
+          applyScrollRatio(state.hostScrollRatio);
+          state.pageNum = state.hostPageNum;
+          $('page-input').value = state.pageNum;
         }
       }
     });
@@ -1297,43 +1500,50 @@
     $('btn-pointer').addEventListener('click', () => {
       state.pointerEnabled = !state.pointerEnabled;
       $('btn-pointer').classList.toggle('active', state.pointerEnabled);
-      $('pdf-canvas-container').classList.toggle('pointer-active', state.pointerEnabled);
+      $('pdf-pages-container')
+        .querySelectorAll('.pdf-page-slot')
+        .forEach((s) => s.classList.toggle('pointer-active', state.pointerEnabled));
     });
 
-    const sendLaser = (clientX, clientY) => {
+    const sendLaser = (targetEl, clientX, clientY) => {
       if (!state.pointerEnabled || !bridge.isEffectiveHost()) return;
+      const slot = targetEl && targetEl.closest ? targetEl.closest('.pdf-page-slot') : null;
+      if (!slot) return;
+      const pageNum = Number(slot.dataset.page);
+      if (!pageNum) return;
+
       const now = Date.now();
       if (now - state.lastLaserSentAt < 50) return; // max 20 Hz UDP
       state.lastLaserSentAt = now;
 
-      const rect = $('pdf-canvas').getBoundingClientRect();
+      const rect = slot.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       const ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-      showLaserDot(nx, ny);
-      bridge.broadcastUdp({ type: 'LASER_POS', x: nx, y: ny });
+      showLaserDot(pageNum, nx, ny);
+      bridge.broadcastUdp({ type: 'LASER_POS', page: pageNum, x: nx, y: ny });
     };
 
-    $('pdf-canvas-container').addEventListener('mousemove', (e) => {
-      sendLaser(e.clientX, e.clientY);
+    $('pdf-pages-container').addEventListener('mousemove', (e) => {
+      sendLaser(e.target, e.clientX, e.clientY);
     });
-    $('pdf-canvas-container').addEventListener(
+    $('pdf-pages-container').addEventListener(
       'touchmove',
       (e) => {
         if (!state.pointerEnabled) return;
         const touch = e.touches && e.touches[0];
-        if (touch) sendLaser(touch.clientX, touch.clientY);
+        if (touch) {
+          const el = document.elementFromPoint(touch.clientX, touch.clientY);
+          sendLaser(el, touch.clientX, touch.clientY);
+        }
       },
       { passive: true }
     );
 
-    // Keyboard shortcuts for books
+    // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
       if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
-      if (state.activeTab === 'books') {
-        if (e.key === 'ArrowRight') goToPage(state.pageNum + 1);
-        if (e.key === 'ArrowLeft') goToPage(state.pageNum - 1);
-      } else if (state.activeTab === 'vocab') {
+      if (state.activeTab === 'vocab') {
         if (e.key === ' ') {
           e.preventDefault();
           toggleFlashcardFlip();
@@ -1349,7 +1559,7 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         if (state.activeTab === 'books' && state.fitWidth && state.currentPdfDoc) {
-          renderPdfPage(state.pageNum);
+          rebuildPdfPages(state.pageNum, getScrollRatio());
         }
       }, 160);
     });

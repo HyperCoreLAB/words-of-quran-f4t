@@ -97,10 +97,9 @@
             <div class="pdf-stage-wrap">
               <div class="pdf-toolbar">
                 <div class="toolbar-group">
-                  <button id="btn-prev-page" class="icon-btn">◀ <span data-i18n="prev">পূর্বের</span></button>
+                  <span class="page-total" data-i18n="pageLabel">পৃষ্ঠা</span>
                   <input id="page-input" class="page-input" type="number" min="1" value="1" />
                   <span id="page-total" class="page-total">/ 1</span>
-                  <button id="btn-next-page" class="icon-btn"><span data-i18n="next">পরের</span> ▶</button>
                 </div>
 
                 <div class="toolbar-group">
@@ -118,10 +117,7 @@
               </div>
 
               <div id="pdf-viewport" class="pdf-viewport">
-                <div id="pdf-canvas-container" class="pdf-canvas-container">
-                  <canvas id="pdf-canvas"></canvas>
-                  <div id="laser-dot" class="laser-dot"></div>
-                </div>
+                <div id="pdf-pages-container" class="pdf-pages-container"></div>
                 <div id="pdf-status-overlay" class="pdf-status-overlay">
                   <div id="pdf-status-text">Loading PDF...</div>
                 </div>
